@@ -1,6 +1,6 @@
 # Sprint 1 · Baseline CPU
 
-[Phạm vi và nghiệm thu Sprint 1](SPRINTS.md#sprint-1--baseline-ocr-trên-cpu) · [Đặc tả benchmark](SPEC.md#6-dữ-liệu-và-thiết-kế-thực-nghiệm)
+[Phạm vi và nghiệm thu Sprint 1](SPRINTS.md#sprint-1--baseline-ocr-trên-cpu) · [Đặc tả benchmark](../SPEC.md#6-dữ-liệu-và-thiết-kế-thực-nghiệm)
 
 ## Tài sản cục bộ
 
@@ -27,7 +27,7 @@
 
 ## Đo baseline
 
-Môi trường đã đo dùng Python 3.12 trên Linux x86-64. Cài lại vào `.venv` từ [requirment.txt](../../requirment.txt). Lệnh tạo mẫu chỉ cần chạy cho thư mục đầu ra mới.
+Môi trường đã đo dùng Python 3.12 trên Linux x86-64. Cài lại vào `.venv` từ [requirment.txt](../requirment.txt). Lệnh tạo mẫu chỉ cần chạy cho thư mục đầu ra mới.
 
 ```bash
 uv pip install --python .venv/bin/python -r requirment.txt

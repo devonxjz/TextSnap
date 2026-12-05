@@ -1,6 +1,6 @@
 # Kiến trúc ứng dụng web OCR Việt–Anh
 
-Ứng dụng bản đầu chạy trong **một tiến trình web FastAPI**, phục vụ giao diện HTML, CSS và JavaScript cùng nguồn với API. Web và chương trình benchmark dùng chung một pipeline Python. OpenCV chuẩn hóa và tăng cường ảnh, PP-OCRv5 Mobile Det tìm vùng chữ, VietOCR `vgg_seq2seq` đọc từng dòng trên CPU. Phạm vi, công thức xử lý ảnh và tiêu chí đánh giá nằm trong [đặc tả OCR](SPEC.md). [Tài liệu FastAPI về tài nguyên tĩnh](https://fastapi.tiangolo.com/tutorial/static-files/)
+Ứng dụng bản đầu chạy trong **một tiến trình web FastAPI**, phục vụ giao diện HTML, CSS và JavaScript cùng nguồn với API. Web và chương trình benchmark dùng chung một pipeline Python. OpenCV chuẩn hóa và tăng cường ảnh, PP-OCRv5 Mobile Det tìm vùng chữ, VietOCR `vgg_seq2seq` đọc từng dòng trên CPU. Phạm vi, công thức xử lý ảnh và tiêu chí đánh giá nằm trong [đặc tả OCR](../SPEC.md). [Tài liệu FastAPI về tài nguyên tĩnh](https://fastapi.tiangolo.com/tutorial/static-files/)
 
 Phương án triển khai demo đã chốt là **FastAPI và OCR trên laptop, Cloudflare Quick Tunnel cấp URL HTTPS tạm**. Chi tiết kết nối và đo tốc độ qua tunnel nằm ở [mục triển khai demo](#7-kiến-trúc-triển-khai-demo).
 
@@ -83,13 +83,13 @@ flowchart LR
 
 ### Tải ảnh từ máy tính
 
-Nút **Chọn ảnh** dùng trình chọn tệp của hệ điều hành. Vùng kéo thả desktop nhận cùng các định dạng JPG, JPEG và PNG. Cả hai thao tác tạo một `File` đi qua luồng xem trước, xác nhận **Đọc chữ** và gửi `POST /ocr` chung với điện thoại. Kiểm tra định dạng thật ở backend. [Mẫu giao diện desktop](../design/desktop-upload.png)
+Nút **Chọn ảnh** dùng trình chọn tệp của hệ điều hành. Vùng kéo thả desktop nhận cùng các định dạng JPG, JPEG và PNG. Cả hai thao tác tạo một `File` đi qua luồng xem trước, xác nhận **Đọc chữ** và gửi `POST /ocr` chung với điện thoại. Kiểm tra định dạng thật ở backend. [Mẫu giao diện desktop](design/desktop-upload.png)
 
 ### Mở camera trên điện thoại
 
 - Nút **Chụp ảnh** kích hoạt trường `input type="file" accept="image/*" capture="environment"` để yêu cầu ứng dụng camera của điện thoại, ưu tiên camera sau. Nút **Chọn ảnh** dùng trường chọn tệp riêng với `accept="image/*"`. Tùy trình duyệt, nút chụp có thể mở trình chọn tệp. Cả hai trường trả về đối tượng `File` và đi vào cùng luồng xem trước. Khi hủy, giữ lại trạng thái trước đó. [Thuộc tính HTML `capture`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/capture)
 - Hiển thị ảnh vừa chọn bằng URL tạm từ `File` trong trình duyệt, giải phóng URL khi đổi ảnh. Giữ nguyên tệp nguồn để gửi `multipart/form-data` khi bấm **Đọc chữ**. FastAPI kiểm tra định dạng thực tế và trả thông báo nếu thiết bị gửi định dạng chưa hỗ trợ. Trong lúc upload và OCR, chặn gửi lặp. Khi lỗi mạng, giữ ảnh để thử lại.
-- Bố cục mobile dùng viewport theo chiều rộng thiết bị, cuộn dọc và hai tab **Văn bản** và **Ảnh**. Thanh **Sao chép** chừa khoảng cho vùng an toàn của máy. Tab ảnh tính tỷ lệ đa giác theo đúng kích thước ảnh hiển thị, kể cả khi xoay thiết bị. Bản rộng hiển thị hai khung đồng thời. Bám [mẫu giao diện điện thoại](../design/mobile.png) và đặt mục tiêu vùng chạm 44 × 44 CSS px khi triển khai các thao tác chính.
+- Bố cục mobile dùng viewport theo chiều rộng thiết bị, cuộn dọc và hai tab **Văn bản** và **Ảnh**. Thanh **Sao chép** chừa khoảng cho vùng an toàn của máy. Tab ảnh tính tỷ lệ đa giác theo đúng kích thước ảnh hiển thị, kể cả khi xoay thiết bị. Bản rộng hiển thị hai khung đồng thời. Bám [mẫu giao diện điện thoại](design/mobile.png) và đặt mục tiêu vùng chạm 44 × 44 CSS px khi triển khai các thao tác chính.
 
 ## 4. Vòng đời mô hình và giới hạn CPU
 
@@ -116,7 +116,7 @@ curl -sS -F 'file=@data/sprint1_baseline/01.png' -F 'preview=true' http://127.0.
 | `data/icdar2015_recognition/` | Bản dữ liệu từ đã cắt để đo nhận dạng độc lập. |
 | `data/icdar2015_scene/` | Ảnh cảnh thực đầy đủ và nhãn tứ giác để đo Detection và đầu cuối. |
 
-Đặt `weights/` và `data/` trong thư mục dự án để dùng offline, rồi thêm chúng vào `.gitignore` khi dùng Git. Giữ mã, tài liệu và manifest nguồn trong Git. Test fixture nhỏ được phép chia sẻ vẫn đặt riêng dưới `tests/fixtures/`. Tải trọng số một lần trước demo, sau đó cấu hình FastAPI và benchmark trỏ vào cùng bản cục bộ. [Nguồn trọng số](SPEC.md#nguồn-trọng-số-mô-hình) · [Nguồn dữ liệu benchmark](SPEC.md#dữ-liệu-test-trên-hugging-face)
+Đặt `weights/` và `data/` trong thư mục dự án để dùng offline, rồi thêm chúng vào `.gitignore` khi dùng Git. Giữ mã, tài liệu và manifest nguồn trong Git. Test fixture nhỏ được phép chia sẻ vẫn đặt riêng dưới `tests/fixtures/`. Tải trọng số một lần trước demo, sau đó cấu hình FastAPI và benchmark trỏ vào cùng bản cục bộ. [Nguồn trọng số](../SPEC.md#nguồn-trọng-số-mô-hình) · [Nguồn dữ liệu benchmark](../SPEC.md#dữ-liệu-test-trên-hugging-face)
 
 ## 5. Benchmark và kiểm thử theo thư mục
 

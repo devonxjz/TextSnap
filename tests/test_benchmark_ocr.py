@@ -82,3 +82,5 @@ def test_icdar_rejects_mismatched_image_and_label_ids(tmp_path):
 
     with pytest.raises(ValueError, match="do not match"):
         list(iter_scene_samples(tmp_path, labels))
+
+

@@ -1,6 +1,6 @@
 # Kế hoạch sprint TextSnap
 
-Kế hoạch đi theo thứ tự trong [đặc tả OCR](SPEC.md#8-trình-tự-triển-khai-và-tiêu-chí-nghiệm-thu) và [kiến trúc ứng dụng](ARCHITECTURE.md#6-thứ-tự-triển-khai-và-phần-mở-rộng). Sprint 1–6 hoàn thành bản web OCR ảnh chữ in Việt–Anh, một trang, một cột, chạy trên CPU. Sprint 7–9 triển khai các phần mở rộng sau khi nghiệm thu bản đầu.
+Kế hoạch đi theo thứ tự trong [đặc tả OCR](../SPEC.md#8-trình-tự-triển-khai-và-tiêu-chí-nghiệm-thu) và [kiến trúc ứng dụng](ARCHITECTURE.md#6-thứ-tự-triển-khai-và-phần-mở-rộng). Sprint 1–6 hoàn thành bản web OCR ảnh chữ in Việt–Anh, một trang, một cột, chạy trên CPU. Sprint 7–9 triển khai các phần mở rộng sau khi nghiệm thu bản đầu.
 
 | Sprint | Phụ thuộc | Đầu ra | Mục đặc tả |
 | --- | --- | --- | --- |
@@ -19,8 +19,8 @@ Kế hoạch đi theo thứ tự trong [đặc tả OCR](SPEC.md#8-trình-tự-t
 | Dữ liệu | Dùng khi nào | Bằng chứng cần lưu |
 | --- | --- | --- |
 | `tests/fixtures/` | Chạy `python -m pytest` cho logic, quy đổi tọa độ và API. Dùng ảnh nhỏ được phép chia sẻ và mô hình giả lập khi kiểm thử logic. | Ca kiểm thử và kết quả. Với bug fix, ghi nhận ca tái hiện thất bại trước khi sửa. |
-| [Hugging Face · MiXaiLL76/ICDAR2015_OCR](SPEC.md#dữ-liệu-test-trên-hugging-face) | Bộ nghiệm thu Recognition bắt buộc. Dùng split `test`, revision `7993b8bd9e20756684c97d539f0043923793b1b5`, đủ 2.077 ảnh từ cắt sẵn và nhãn `text`. | CER, tỷ lệ từ đọc đúng và thời gian CPU, kèm revision và số mẫu thực chạy. |
-| [Hugging Face · dlxjj/ICDAR2015](SPEC.md#dữ-liệu-test-trên-hugging-face) | Bộ nghiệm thu Detection và đầu cuối bắt buộc. Dùng `ch4_test_images.zip` và `Challenge4_Test_Task1_GT.zip` tại revision `58ed0792a6cd437674036f21ad0488354eda4387`. Ghép ảnh và nhãn theo tên gốc cho đủ 500 ảnh. | Precision, Recall, F1 ở mức từ, kết quả đầu cuối theo giao thức ICDAR và số đo CPU. Áp dụng quy tắc *do not care*. |
+| [Hugging Face · MiXaiLL76/ICDAR2015_OCR](../SPEC.md#dữ-liệu-test-trên-hugging-face) | Bộ nghiệm thu Recognition bắt buộc. Dùng split `test`, revision `7993b8bd9e20756684c97d539f0043923793b1b5`, đủ 2.077 ảnh từ cắt sẵn và nhãn `text`. | CER, tỷ lệ từ đọc đúng và thời gian CPU, kèm revision và số mẫu thực chạy. |
+| [Hugging Face · dlxjj/ICDAR2015](../SPEC.md#dữ-liệu-test-trên-hugging-face) | Bộ nghiệm thu Detection và đầu cuối bắt buộc. Dùng `ch4_test_images.zip` và `Challenge4_Test_Task1_GT.zip` tại revision `58ed0792a6cd437674036f21ad0488354eda4387`. Ghép ảnh và nhãn theo tên gốc cho đủ 500 ảnh. | Precision, Recall, F1 ở mức từ, kết quả đầu cuối theo giao thức ICDAR và số đo CPU. Áp dụng quy tắc *do not care*. |
 | `dataset/` | Chạy riêng từ thư mục có sẵn để kiểm tra đường dẫn cục bộ, nạp ảnh và chạy pipeline. Cả 500 JPG hiện khớp tên và SHA-256 với gói ảnh đầy đủ của `dlxjj`. | Số ảnh chạy, số lỗi và thời gian của lượt cục bộ. Ghi đây là bản sao của cùng 500 mẫu ICDAR. Khi cần chấm điểm, dùng nhãn ZIP tương ứng và giữ nguyên số mẫu độc lập của ICDAR. |
 | Tài liệu Việt–Anh có nhãn của nhóm | Bắt đầu với khoảng 10 trang, sau đó mở rộng theo nhóm Việt, Anh, Việt–Anh cùng trang và cùng dòng. Gán bản chép theo thứ tự đọc và đa giác từng dòng. Chia tập theo trang gốc, kể cả ảnh biến thể. | Số trang độc lập, số ảnh, kích thước, số dòng, điều kiện chụp và chỉ số theo nhóm. Báo riêng ảnh suy giảm nhân tạo nếu có. |
 
@@ -45,7 +45,7 @@ Tải nguồn Hugging Face về `data/icdar2015_recognition/` và `data/icdar201
 **Phạm vi**
 
 - Tạo `app/main.py` và `app/api.py`. Phục vụ `GET /`, `/static` và `POST /ocr` cùng nguồn. Chỉ public `app/web/static/` qua `/static`. Nhận multipart trường `file` và xử lý ảnh qua `image_io.py` trước khi gọi `run_ocr`.
-- Xác minh định dạng thực tế JPG, JPEG hoặc PNG, giới hạn yêu cầu và byte đọc, kiểm tra pixel trước khi giải mã toàn ảnh, xử lý ảnh hỏng và chuẩn hóa EXIF một lần. Ánh xạ lỗi HTTP ở API. Trả đủ các trường theo [hợp đồng API](SPEC.md#hợp-đồng-đầu-vào-và-đầu-ra), gồm preview thu nhỏ khi yêu cầu và kết quả rỗng thành công có cảnh báo.
+- Xác minh định dạng thực tế JPG, JPEG hoặc PNG, giới hạn yêu cầu và byte đọc, kiểm tra pixel trước khi giải mã toàn ảnh, xử lý ảnh hỏng và chuẩn hóa EXIF một lần. Ánh xạ lỗi HTTP ở API. Trả đủ các trường theo [hợp đồng API](../SPEC.md#hợp-đồng-đầu-vào-và-đầu-ra), gồm preview thu nhỏ khi yêu cầu và kết quả rỗng thành công có cảnh báo.
 - Nạp hai mô hình một lần trong `lifespan`. Bắt đầu với một tiến trình, một lượt inference đồng thời ngoài vòng lặp sự kiện và hàng chờ hữu hạn. Đo thời gian chờ riêng với OCR. Nhật ký chỉ ghi trạng thái, nhánh, kích thước và thời gian.
 
 **Đầu ra** · Web và benchmark dùng chung pipeline và hợp đồng tọa độ theo ảnh chuẩn hóa hướng.
@@ -56,7 +56,7 @@ Tải nguồn Hugging Face về `data/icdar2015_recognition/` và `data/icdar201
 
 **Phạm vi**
 
-- Dùng HTML, CSS và JavaScript trong `app/web/`. Bám ba mockup [tải ảnh trên desktop](../design/desktop-upload.png), [kết quả desktop](../design/desktop-result.png) và [điện thoại](../design/mobile.png). Thực hiện **Dùng ảnh mẫu** với ảnh được phép chia sẻ.
+- Dùng HTML, CSS và JavaScript trong `app/web/`. Bám ba mockup [tải ảnh trên desktop](design/desktop-upload.png), [kết quả desktop](design/desktop-result.png) và [điện thoại](design/mobile.png). Thực hiện **Dùng ảnh mẫu** với ảnh được phép chia sẻ.
 - Gộp camera sau, chọn ảnh và kéo thả desktop vào cùng luồng xem trước. Hỗ trợ chụp lại, đổi ảnh, hủy chụp và thử lại khi lỗi mạng. Chỉ gửi tệp nguồn khi bấm **Đọc chữ**, chặn gửi lặp và thu hồi URL tạm khi đổi ảnh.
 - Hiển thị ảnh và văn bản cạnh nhau trên desktop. Trên mobile, dùng tab **Văn bản** và **Ảnh** cùng nút **Sao chép** có khoảng an toàn dưới. Dùng `image_size` để vẽ đa giác trên ảnh đúng hướng. Hiển thị cảnh báo bằng chữ và đánh dấu vùng khi có tọa độ. Chèn kết quả OCR dưới dạng văn bản thuần. Thêm điều khiển ảnh gốc, ảnh đã xử lý, thu phóng và chi tiết xử lý theo mockup.
 
@@ -95,7 +95,7 @@ Tải nguồn Hugging Face về `data/icdar2015_recognition/` và `data/icdar201
 - Hoàn thiện `scripts/benchmark_ocr.py` cho hai bộ Hugging Face, lượt dữ liệu cục bộ và tập tài liệu Việt–Anh theo [quy tắc kiểm thử](#quy-tắc-kiểm-thử-và-dữ-liệu). Chốt quy tắc ghép một-một theo IoU cho tài liệu ở mức dòng và quy tắc *do not care* của ICDAR ở mức từ. Chuẩn hóa NFC và khoảng trắng nhất quán khi chấm CER. Tính chữ bỏ sót vào lỗi xóa và báo phát hiện nhầm trên trang trắng riêng.
 - Chạy test với cấu hình đã khóa, gồm baseline và các đối chứng cần báo cáo. Ghi Precision, Recall, F1, CER theo dòng/toàn trang, tỷ lệ từ đúng trên crop ICDAR và p50/p95. Báo theo ngôn ngữ và điều kiện ảnh khi có nhãn phân nhóm. Ghi CPU, mô hình, số luồng, mức đồng thời, số ảnh, số trang độc lập và lỗi tiêu biểu.
 - Demo FastAPI tại `127.0.0.1:8000` rồi qua Cloudflare Quick Tunnel theo [kiến trúc demo](ARCHITECTURE.md#7-kiến-trúc-triển-khai-demo). Đo từ gửi ảnh đến hiển thị văn bản trên localhost và URL HTTPS, ghi trạng thái preview, thiết bị và mạng. Báo thời gian pipeline, thời gian chờ và độ trễ web theo từng phép đo.
-- Hoàn thiện báo cáo và demo theo [phiếu chấm](SPEC.md#9-đối-chiếu-phiếu-chấm). Chuẩn bị sơ đồ, công thức, ảnh theo bước, bảng đối chứng, lỗi điển hình, giới hạn và cấu hình tái lập. Dùng nhất quán IEEE hoặc APA và đánh số hình, bảng. Khi phân công, áp dụng giới hạn 40 điểm mỗi người trong một nhóm mục, 100 điểm mỗi người toàn phiếu và một người phụ trách vấn đáp mỗi nội dung. Xác nhận cách phân bổ 330 điểm khi tổng trần của ba thành viên là 300 điểm. Ghi kết luận của giảng viên về yêu cầu huấn luyện và ICDAR.
+- Hoàn thiện báo cáo và demo theo [phiếu chấm](../SPEC.md#9-đối-chiếu-phiếu-chấm). Chuẩn bị sơ đồ, công thức, ảnh theo bước, bảng đối chứng, lỗi điển hình, giới hạn và cấu hình tái lập. Dùng nhất quán IEEE hoặc APA và đánh số hình, bảng. Khi phân công, áp dụng giới hạn 40 điểm mỗi người trong một nhóm mục, 100 điểm mỗi người toàn phiếu và một người phụ trách vấn đáp mỗi nội dung. Xác nhận cách phân bổ 330 điểm khi tổng trần của ba thành viên là 300 điểm. Ghi kết luận của giảng viên về yêu cầu huấn luyện và ICDAR.
 
 **Đầu ra** · Web chạy trên laptop CPU, kết quả benchmark có thể tái lập, tài liệu báo cáo và kịch bản demo.
 
@@ -105,7 +105,7 @@ Tải nguồn Hugging Face về `data/icdar2015_recognition/` và `data/icdar201
 
 ## Sprint 7 · PDF có lớp chữ và PDF scan
 
-**Phạm vi** · Sau khi duyệt phụ thuộc, thêm xử lý PDF theo từng trang như [đặc tả mở rộng](SPEC.md#7-nhánh-mở-rộng-cho-pdf-và-tài-liệu-có-bố-cục). Trích lớp chữ và tọa độ khi dùng được. Với trang scan, thử render 200–300 DPI rồi gọi lại `run_ocr`. Với trang lai, OCR vùng thiếu chữ và hợp nhất theo tọa độ.
+**Phạm vi** · Sau khi duyệt phụ thuộc, thêm xử lý PDF theo từng trang như [đặc tả mở rộng](../SPEC.md#7-nhánh-mở-rộng-cho-pdf-và-tài-liệu-có-bố-cục). Trích lớp chữ và tọa độ khi dùng được. Với trang scan, thử render 200–300 DPI rồi gọi lại `run_ocr`. Với trang lai, OCR vùng thiếu chữ và hợp nhất theo tọa độ.
 
 **Đầu ra** · Văn bản và tọa độ theo trang cho PDF chữ, scan và lai.
 
@@ -113,7 +113,7 @@ Tải nguồn Hugging Face về `data/icdar2015_recognition/` và `data/icdar201
 
 ## Sprint 8 · Bố cục, bảng và PDF tìm kiếm được
 
-**Phạm vi** · Phân tích bố cục để đọc nhiều cột đúng thứ tự, phục hồi cấu trúc ô bảng và xuất PDF có lớp chữ tìm kiếm được. Chốt hợp đồng đầu ra và tập nhãn của từng tính năng theo [đặc tả mở rộng](SPEC.md#7-nhánh-mở-rộng-cho-pdf-và-tài-liệu-có-bố-cục).
+**Phạm vi** · Phân tích bố cục để đọc nhiều cột đúng thứ tự, phục hồi cấu trúc ô bảng và xuất PDF có lớp chữ tìm kiếm được. Chốt hợp đồng đầu ra và tập nhãn của từng tính năng theo [đặc tả mở rộng](../SPEC.md#7-nhánh-mở-rộng-cho-pdf-và-tài-liệu-có-bố-cục).
 
 **Đầu ra** · Văn bản nhiều cột, kết quả bảng có cấu trúc và tệp PDF có lớp chữ.
 
@@ -121,7 +121,7 @@ Tải nguồn Hugging Face về `data/icdar2015_recognition/` và `data/icdar201
 
 ## Sprint 9 · Chữ viết tay
 
-**Phạm vi** · Bổ sung yêu cầu về chữ viết tay, dữ liệu có quyền sử dụng, cấu hình mô hình và tiêu chí chất lượng CPU vì [phạm vi gốc](SPEC.md#1-bài-toán-và-phạm-vi) mới nêu đây là hướng mở rộng. Đo tính khả thi trước khi tích hợp luồng viết tay với web.
+**Phạm vi** · Bổ sung yêu cầu về chữ viết tay, dữ liệu có quyền sử dụng, cấu hình mô hình và tiêu chí chất lượng CPU vì [phạm vi gốc](../SPEC.md#1-bài-toán-và-phạm-vi) mới nêu đây là hướng mở rộng. Đo tính khả thi trước khi tích hợp luồng viết tay với web.
 
 **Đầu ra** · Đặc tả và benchmark khả thi, sau đó tích hợp luồng viết tay khi kết quả đạt tiêu chí đã chốt.
 
