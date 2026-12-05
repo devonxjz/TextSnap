@@ -104,4 +104,8 @@ Cloudflare Quick Tunnel cấp link HTTPS cho buổi demo. FastAPI phục vụ c�
 - [Hướng dẫn đóng góp](AGENTS.md) có quy ước mã nguồn và kiểm thử.
 
 ## run command 
-.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+
+## real quick file tunnel
+
+cloudflared tunnel --url http://localhost:8000

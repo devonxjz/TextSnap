@@ -102,6 +102,20 @@ def test_local_cpu_checkpoints_detect_and_read_a_page(monkeypatch):
     assert result.image_size == source.size
 
 
+def test_demo_image_preserves_the_space_in_delivery_note():
+    if not Path("weights/vietocr/vgg_seq2seq.pth").is_file():
+        pytest.skip("The demo image integration uses the local checkpoints.")
+    pytest.importorskip("paddleocr", exc_type=ModuleNotFoundError)
+    pytest.importorskip("vietocr", exc_type=ModuleNotFoundError)
+
+    from app.main import _load_pipeline
+
+    source = decode_image(Path("app/web/static/sample.jpg").read_bytes())
+    result = _load_pipeline()(source)
+
+    assert {"Delivery note", "Nguyễn Văn An"} <= {line.text for line in result.lines}
+
+
 @pytest.mark.skipif(os.name != "posix", reason="Uvicorn test passes a socket and sends SIGTERM.")
 def test_uvicorn_shuts_down_gracefully_with_cpu_checkpoints():
     if not Path("weights/vietocr/vgg_seq2seq.pth").is_file():

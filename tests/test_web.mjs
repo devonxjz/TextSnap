@@ -120,6 +120,35 @@ test("mobile keeps the camera selection on cancel or network failure and renders
   }
 });
 
+test("an unavailable OCR server keeps the image selected and allows retry", async () => {
+  const page = await browser.newPage();
+  try {
+    await page.goto(baseURL);
+    await chooseFile(page, "Chọn ảnh");
+    const preview = page.getByRole("img", { name: "Ảnh đã chọn" });
+    const selectedImage = await preview.getAttribute("src");
+
+    await page.route("**/ocr", (route) => route.fulfill({
+      status: 502, contentType: "text/html", body: "<h1>Bad Gateway</h1>",
+    }), { times: 1 });
+    await page.getByRole("button", { name: "Đọc chữ", exact: true }).click();
+    const retry = page.getByRole("button", { name: "Thử lại", exact: true });
+    await retry.waitFor();
+    assert.equal(await page.locator("#upload-message").innerText(),
+      "Máy chủ OCR tạm thời không phản hồi. Hãy thử lại sau.");
+    assert.equal(await preview.getAttribute("src"), selectedImage);
+
+    await page.route("**/ocr", (route) => route.fulfill({
+      status: 503, json: { detail: { code: "ocr_busy" } },
+    }), { times: 1 });
+    await retry.click();
+    await page.getByText("Hệ thống đang bận. Hãy thử lại sau ít giây.", { exact: true }).waitFor();
+    await readImage(page, "Thử lại");
+  } finally {
+    await page.close();
+  }
+});
+
 test("drag and drop and the demo image stop at preview before any OCR request", async () => {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   try {

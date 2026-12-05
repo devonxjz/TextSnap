@@ -53,6 +53,31 @@ def test_dark_page_uses_enhancement_for_detection_and_source_pixels_for_recognit
     assert result.preprocessing.method == "log"
 
 
+def test_recovers_word_spacing_only_when_the_gap_and_split_reading_agree():
+    source = Image.new("RGB", (220, 160), "white")
+    draw = ImageDraw.Draw(source)
+    rows = (
+        (25, (25, 35, 45, 67, 77, 87)),
+        (70, (25, 35, 45, 55, 65, 75)),
+        (115, (25, 35, 45, 67, 77, 87)),
+    )
+    boxes = []
+    for y, starts in rows:
+        for x in starts:
+            draw.rectangle((x, y, x + 7, y + 15), fill="black")
+        boxes.append(((20, y - 5), (104, y - 5), (104, y + 23), (20, y + 23)))
+
+    def recognize(crops):
+        if len(crops) == 3:
+            return "Northgate", "Unbroken", "Westend"
+        assert len(crops) == 4
+        return "North", "gate", "West", "and"
+
+    result = run_ocr(source, lambda image: boxes, recognize)
+
+    assert result.text == "North gate\nUnbroken\nWestend"
+
+
 def test_certificate_with_bright_text_on_black_normalizes_detection_and_recognition():
     source = Image.new("RGB", (240, 120), "black")
     source.paste("white", (100, 40, 120, 60))

@@ -9,7 +9,9 @@ from numpy.typing import NDArray
 from PIL import Image
 
 from app.ocr.detection import merge_detections, rescan_regions
-from app.ocr.line_cleanup import clean_dark_text, prepare_dark_line, restore_ai_in_repeated_headings
+from app.ocr.line_cleanup import (
+    clean_dark_text, prepare_dark_line, restore_ai_in_repeated_headings, restore_word_spacing,
+)
 from app.ocr.preprocess import preprocess_for_detection, sharpen_for_ocr
 from app.ocr.types import OcrLine, OcrResult, OcrTimings, Polygon, RescanMode
 from app.ocr.ui_layout import UiLayout, find_ui_layout, is_ui_icon, ui_blocks
@@ -59,6 +61,8 @@ def run_ocr(
                 crops = [crop for crop, _ in dark_lines]
     cropped = perf_counter()
     recognized_texts = recognize(crops) if crops else ()
+    if layout is None and not dark_lines:
+        recognized_texts = restore_word_spacing(recognized_texts, crops, recognize)
     recognized = perf_counter() if crops else cropped
 
     texts: Sequence[str | None] = recognized_texts

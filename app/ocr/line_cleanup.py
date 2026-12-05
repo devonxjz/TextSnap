@@ -1,6 +1,6 @@
 import re
-from collections.abc import Sequence
-from itertools import pairwise
+from collections.abc import Callable, Sequence
+from itertools import batched, pairwise
 
 import cv2
 import numpy as np
@@ -14,6 +14,49 @@ DATE_RANGE = re.compile(
     r"(?P<start>[0-9]{1,2}) *[?-] *(?P<end>[0-9]{1,2}), *[0-9]{4}",
     re.IGNORECASE,
 )
+
+
+def restore_word_spacing(
+    texts: Sequence[str], crops: Sequence[Image.Image],
+    recognize: Callable[[Sequence[Image.Image]], Sequence[str]],
+) -> Sequence[str]:
+    line_indices = []
+    word_crops = []
+    for index, (text, crop) in enumerate(zip(texts, crops, strict=True)):
+        if len(text) < 4 or not (text.isascii() and text.isalpha() and text[1:].islower()):
+            continue
+        words = _split_at_word_gap(crop)
+        if words is not None:
+            line_indices.append(index)
+            word_crops.extend(words)
+    if not word_crops:
+        return texts
+
+    corrected = list(texts)
+    for index, (left, right) in zip(line_indices, batched(recognize(word_crops), 2), strict=True):
+        if min(len(left), len(right)) >= 2 and left + right == texts[index]:
+            corrected[index] = f"{left} {right}"
+    return corrected
+
+
+def _split_at_word_gap(crop: Image.Image) -> tuple[Image.Image, Image.Image] | None:
+    ink, _ = _ink_components(crop)
+    columns = np.flatnonzero(ink.any(axis=0))
+    gap_widths = np.diff(columns) - 1
+    gaps = sorted(np.flatnonzero(gap_widths > 0), key=gap_widths.__getitem__)
+    if len(gaps) < 2:
+        return None
+
+    # shortcut: Retry one standout gap. Multiple ambiguous gaps need word-level decoding.
+    runner_up, widest = gaps[-2:]
+    if gap_widths[widest] < max(4, crop.height * 0.15, 2 * gap_widths[runner_up]):
+        return None
+    left, right = map(int, columns[widest:widest + 2])
+    if min(left - columns[0], columns[-1] - right) < crop.height / 2:
+        return None
+
+    center = (left + right) // 2
+    return crop.crop((0, 0, center, crop.height)), crop.crop((center, 0, crop.width, crop.height))
 
 
 def prepare_dark_line(source: Image.Image) -> tuple[Image.Image, bool]:

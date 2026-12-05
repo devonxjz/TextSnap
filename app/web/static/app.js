@@ -182,7 +182,10 @@ async function handleSubmit(event) {
     const data = await response.json().catch(() => null);
     if (!response.ok) {
       state.retry = true;
-      showError(uploadErrors[data?.detail?.code] || "Không xử lý được ảnh. Hãy thử lại.");
+      const fallback = [502, 503, 504].includes(response.status)
+        ? "Máy chủ OCR tạm thời không phản hồi. Hãy thử lại sau."
+        : "Không xử lý được ảnh. Hãy thử lại.";
+      showError(uploadErrors[data?.detail?.code] || fallback);
       return;
     }
     if (typeof data?.text !== "string" || !Array.isArray(data.lines) || !data.image_size) {
