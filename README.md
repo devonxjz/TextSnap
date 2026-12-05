@@ -24,7 +24,50 @@
 
 TextSnap được thiết kế để chụp ảnh bằng điện thoại hoặc tải JPG/PNG từ máy tính, rồi trích xuất chữ in **tiếng Việt, tiếng Anh và song ngữ**. Bản đầu tập trung vào tài liệu một trang, một cột. Giao diện cho xem ảnh gốc, ảnh sau xử lý, các khung chữ và văn bản có thể sao chép. [Mẫu trên máy tính](docs/design/desktop-result.png) · [Mẫu trên điện thoại](docs/design/mobile.png)
 
-Hiện dự án có đặc tả, kiến trúc và mẫu giao diện. Phần ứng dụng và benchmark CPU đang ở giai đoạn thiết kế.
+Hiện dự án có giao diện chụp hoặc chọn ảnh, pipeline OCR CPU, benchmark và API `POST /ocr`.
+
+## Chạy và kiểm thử cục bộ
+
+Chạy các lệnh từ thư mục gốc dự án. Với máy mới, tạo `.venv` Python 3.12 và cài phụ thuộc CPU. Nếu đã có `.venv`, chạy lệnh cài để đồng bộ phụ thuộc.
+
+```bash
+uv venv --python 3.12 .venv
+uv pip install --python .venv/bin/python -r requirment.txt
+```
+
+Các ca tích hợp và API chạy thật cần hai checkpoint trong `weights/`. Nếu chưa có thư mục ảnh mẫu `data/sprint1_baseline/`, tạo theo [hướng dẫn chuẩn bị ảnh và trọng số](docs/SPRINT1_BASELINE.md).
+
+### Chạy test tự động
+
+```bash
+# Toàn bộ test, gồm tích hợp với checkpoint thật khi có đủ dữ liệu cục bộ
+.venv/bin/python -m pytest -q
+
+# Chỉ test API upload, giới hạn byte/pixel, hợp đồng JSON và hàng chờ
+.venv/bin/python -m pytest -q tests/test_api.py
+```
+
+### Thử API với ảnh thật
+
+Khởi động Uvicorn ở terminal thứ nhất và chờ dòng `Application startup complete`.
+
+```bash
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+```
+
+Mở [http://127.0.0.1:8000](http://127.0.0.1:8000) rồi chọn hoặc kéo thả ảnh JPG/PNG, hoặc bấm **Dùng ảnh mẫu**. Trên điện thoại, bấm **Chụp ảnh** để dùng camera sau khi trình duyệt hỗ trợ. Xem trước rồi bấm **Đọc chữ** để gửi ảnh. **Ảnh gốc** có khung chữ. **Ảnh đã xử lý** hiển thị ảnh đưa vào bước phát hiện chữ và cho biết phương pháp đã dùng. Hai histogram mức xám bên dưới dùng chung thang logarit để so sánh trước và sau tăng cường. Trên điện thoại, mở tab **Ảnh** để xem phần này.
+
+Ở terminal thứ hai, gửi ảnh mẫu hoặc thay đường dẫn bằng ảnh JPG/PNG của bạn.
+
+```bash
+curl --fail-with-body -sS -F 'file=@data/sprint1_baseline/01.png' http://127.0.0.1:8000/ocr
+```
+
+Ảnh hợp lệ trả HTTP 200 và JSON gồm văn bản, đa giác từng dòng, kích thước ảnh và thời gian xử lý. Thêm `-F 'preview=true'` để lấy ảnh đã xử lý và hai histogram. Có thể thử upload từ trình duyệt tại [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). [Hợp đồng JSON và mã lỗi](SPEC.md#hợp-đồng-đầu-vào-và-đầu-ra)
+
+Để kiểm thử giao diện khi đã có Playwright và Chromium, giữ Uvicorn chạy rồi dùng `node --test tests/test_web.mjs`. Có thể đặt `PLAYWRIGHT_MODULE` trỏ đến bản Playwright có sẵn và `TEXTSNAP_TEST_URL` nếu dùng cổng khác.
+
+Xem cấu hình CPU, lệnh benchmark cho từng bộ dữ liệu và kịch bản trình diễn trong [báo cáo Sprint 5–6](docs/SPRINT5_6_REPORT.md).
 
 ## Pipeline OCR
 
@@ -59,3 +102,6 @@ Cloudflare Quick Tunnel cấp link HTTPS cho buổi demo. FastAPI phục vụ c�
 - [Đặc tả](SPEC.md) có yêu cầu, công thức tiền xử lý, link tải trọng số và kế hoạch benchmark.
 - [Kiến trúc ứng dụng](docs/ARCHITECTURE.md) có cấu trúc thư mục, hợp đồng API và luồng camera điện thoại.
 - [Hướng dẫn đóng góp](AGENTS.md) có quy ước mã nguồn và kiểm thử.
+
+## run command
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1

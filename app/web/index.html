@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f4f2ec">
+  <title>TextSnap</title>
+  <link rel="icon" type="image/svg+xml" href="/static/textsnap.svg">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-scan" viewBox="0 0 24 24">
+      <path d="M8 3H4a1 1 0 0 0-1 1v4m13-5h4a1 1 0 0 1 1 1v4M3 16v4a1 1 0 0 0 1 1h4m13-5v4a1 1 0 0 1-1 1h-4M4 12h16"/>
+    </symbol>
+    <symbol id="icon-document" viewBox="0 0 48 48">
+      <path d="M10 2H4a2 2 0 0 0-2 2v6m36-8h6a2 2 0 0 1 2 2v6M2 38v6a2 2 0 0 0 2 2h6m36-8v6a2 2 0 0 1-2 2h-6" stroke-width="1.6"/>
+      <path d="M12 24V12a4 4 0 0 1 4-4h14l7 7v9M12 30v7a4 4 0 0 0 4 4h17a4 4 0 0 0 4-4v-7m-7-22v7h7m-20 2h9m-9 4h14m-14 10h14m-14 4h8M4 26h40" stroke-width="1.4"/>
+    </symbol>
+    <symbol id="icon-upload" viewBox="0 0 24 24">
+      <path d="M12 16V3m-5 5 5-5 5 5M3 15v4a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-4"/>
+    </symbol>
+    <symbol id="icon-camera" viewBox="0 0 24 24">
+      <path d="M8 6l2-3h4l2 3h4a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2z"/><circle cx="12" cy="13" r="4"/>
+    </symbol>
+    <symbol id="icon-image" viewBox="0 0 24 24">
+      <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="15.5" cy="8.5" r="1"/>
+      <path d="m3 16 6-6 5 5 3-3 4 4"/>
+    </symbol>
+    <symbol id="icon-copy" viewBox="0 0 24 24">
+      <rect x="8" y="3" width="13" height="15" rx="2"/><path d="M16 18v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2h3"/>
+    </symbol>
+    <symbol id="icon-minus" viewBox="0 0 24 24">
+      <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6"/>
+    </symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24">
+      <circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M7 10h6m-3-3v6"/>
+    </symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24">
+      <path d="m5 9 7 7 7-7"/>
+    </symbol>
+    <symbol id="icon-warning" viewBox="0 0 24 24">
+      <path d="m10.4 3.8-8.2 14A2 2 0 0 0 3.9 21h16.2a2 2 0 0 0 1.7-3.2l-8.2-14a1.8 1.8 0 0 0-3.2 0zM12 9v5m0 3v.2"/>
+    </symbol>
+  </svg>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="wordmark" href="/">
+        <img class="app-mark" src="/static/textsnap.svg" width="64" height="64" alt="">
+        TextSnap
+      </a>
+      <button class="button outline-button" id="new-image" type="button" hidden>
+        <svg class="icon" aria-hidden="true"><use href="#icon-image"></use></svg>
+        Ảnh mới
+      </button>
+    </div>
+  </header>
+
+  <main class="app">
+    <p id="upload-message" class="upload-message" role="alert" hidden></p>
+    <input id="camera-input" type="file" accept="image/*" capture="environment" hidden>
+    <input id="file-input" type="file" accept="image/*" hidden>
+
+    <section class="upload-view" id="upload-view" aria-labelledby="upload-title">
+      <div class="intro">
+        <h1 id="upload-title" tabindex="-1">Trích xuất chữ <br class="mobile-break">từ ảnh</h1>
+        <p>Tiếng Việt, tiếng Anh<span class="desktop-only"> và tài liệu song ngữ</span><span class="mobile-only"> và song ngữ</span>.</p>
+      </div>
+
+      <form class="upload-controls" id="upload-form">
+        <div class="drop-zone" id="drop-zone">
+          <svg class="drop-illustration icon" viewBox="0 0 48 48" aria-hidden="true"><use href="#icon-document"></use></svg>
+          <h2 class="drop-label">Kéo ảnh vào đây</h2>
+          <button class="button primary-button camera-action" id="take-photo" type="button">
+            <svg class="icon" aria-hidden="true"><use href="#icon-camera"></use></svg>
+            Chụp ảnh
+          </button>
+          <button class="button primary-button pick-button" id="pick-image" type="button">
+            <svg class="icon desktop-only" aria-hidden="true"><use href="#icon-upload"></use></svg>
+            <svg class="icon mobile-only" aria-hidden="true"><use href="#icon-image"></use></svg>
+            Chọn ảnh
+          </button>
+          <p class="drop-hint">JPG hoặc PNG</p>
+        </div>
+
+        <div class="preview-actions" id="preview-actions" hidden>
+          <p class="filename" id="selected-filename"></p>
+          <p class="capture-hint">Chụp đủ bốn góc giấy, giữ máy ổn định và tránh bóng che chữ.</p>
+          <button class="button primary-button read-button" id="read-button" type="submit">
+            <svg class="icon" aria-hidden="true"><use href="#icon-scan"></use></svg>
+            <span id="read-label">Đọc chữ</span>
+          </button>
+          <div class="change-actions">
+            <button class="button outline-button camera-action" id="retake-photo" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#icon-camera"></use></svg>
+              Chụp lại
+            </button>
+            <button class="button outline-button" id="change-image" type="button">
+              <svg class="icon" aria-hidden="true"><use href="#icon-image"></use></svg>
+              Đổi ảnh
+            </button>
+          </div>
+          <p id="upload-status" class="sr-only" role="status"></p>
+        </div>
+      </form>
+
+      <div class="media">
+        <h2 id="media-title">Ảnh mẫu</h2>
+        <img id="upload-image" src="/static/sample.jpg" width="1374" height="1145" alt="Ảnh mẫu phiếu giao nhận song ngữ">
+        <button class="sample-button" id="sample-button" type="button">Dùng ảnh mẫu</button>
+      </div>
+    </section>
+
+    <section class="result-view" id="result-view" data-tab="text" aria-labelledby="result-title" hidden>
+      <div class="result-intro">
+        <h1 id="result-title" tabindex="-1">Kết quả nhận dạng</h1>
+        <p class="filename" id="result-filename"></p>
+      </div>
+
+      <div class="result-tabs" id="result-tabs" role="tablist" aria-label="Xem kết quả">
+        <button type="button" id="tab-text" role="tab" aria-selected="true" aria-controls="text-panel" data-tab="text">Văn bản</button>
+        <button type="button" id="tab-image" role="tab" aria-selected="false" aria-controls="image-panel" tabindex="-1" data-tab="image">Ảnh</button>
+      </div>
+
+      <div class="result-grid">
+        <section class="image-panel result-panel" id="image-panel" role="tabpanel" aria-labelledby="tab-image">
+          <div class="image-toolbar">
+            <div class="segment" role="group" aria-label="Loại ảnh">
+              <button type="button" id="original-button" aria-pressed="true">Ảnh gốc</button>
+              <button type="button" id="preview-button" aria-pressed="false">Ảnh xem trước</button>
+            </div>
+            <div class="zoom-tools" role="group" aria-label="Thu phóng ảnh">
+              <button type="button" id="zoom-out" aria-label="Thu nhỏ"><svg class="icon" aria-hidden="true"><use href="#icon-minus"></use></svg></button>
+              <button type="button" id="zoom-level" title="Đặt lại mức thu phóng">100%</button>
+              <button type="button" id="zoom-in" aria-label="Phóng to"><svg class="icon" aria-hidden="true"><use href="#icon-plus"></use></svg></button>
+            </div>
+          </div>
+          <div class="image-viewer" id="image-viewer" tabindex="0" aria-label="Ảnh kết quả" aria-describedby="image-caption">
+            <div class="image-frame" id="image-frame">
+              <img id="result-image" alt="Ảnh nguồn đã nhận dạng">
+              <svg id="outline" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" aria-hidden="true"></svg>
+            </div>
+          </div>
+          <p class="image-caption" id="image-caption"></p>
+          <section class="histograms" id="image-histograms" aria-labelledby="histogram-title" hidden>
+            <h2 id="histogram-title">Histogram mức xám</h2>
+            <p>Trục dọc log₁₀(1 + số pixel) · Trục ngang mức xám từ 0 đến 255</p>
+            <div class="histogram-charts">
+              <figure>
+                <figcaption>Trước xử lý</figcaption>
+                <div class="histogram-plot">
+                  <div class="histogram-counts" aria-hidden="true"><span></span><span>0</span></div>
+                  <canvas width="512" height="120" role="img"></canvas>
+                  <div class="histogram-levels" aria-hidden="true"><span>0</span><span>128</span><span>255</span></div>
+                </div>
+              </figure>
+              <figure>
+                <figcaption>Sau xử lý</figcaption>
+                <div class="histogram-plot">
+                  <div class="histogram-counts" aria-hidden="true"><span></span><span>0</span></div>
+                  <canvas width="512" height="120" role="img"></canvas>
+                  <div class="histogram-levels" aria-hidden="true"><span>0</span><span>128</span><span>255</span></div>
+                </div>
+              </figure>
+            </div>
+          </section>
+        </section>
+
+        <section class="result-panel text-panel" id="text-panel" role="tabpanel" aria-labelledby="tab-text">
+          <div class="text-toolbar">
+            <h2>Văn bản</h2>
+            <div class="copy-bar">
+              <button class="button primary-button" id="copy-button" type="button">
+                <svg class="icon" aria-hidden="true"><use href="#icon-copy"></use></svg>
+                <span id="copy-label">Sao chép</span>
+              </button>
+            </div>
+          </div>
+          <div class="result-notice" id="result-notice" role="status" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#icon-warning"></use></svg>
+            <p id="warning-text"></p>
+          </div>
+          <div class="recognized-text" id="recognized-text"></div>
+          <p class="copy-message" id="copy-status" role="status"></p>
+        </section>
+      </div>
+
+      <details class="details" id="processing-details">
+        <summary>
+          <span>Chi tiết xử lý</span>
+          <span class="details-total" id="processing-total" hidden></span>
+          <svg class="icon" aria-hidden="true"><use href="#icon-chevron"></use></svg>
+        </summary>
+        <div class="details-content">
+          <dl class="processing-method" id="processing-method" hidden>
+            <dt>Phương pháp</dt>
+            <dd id="processing-method-name"></dd>
+          </dl>
+          <dl class="timings-grid" id="timings"></dl>
+        </div>
+      </details>
+    </section>
+  </main>
+</body>
+</html>

@@ -73,19 +73,24 @@ sequenceDiagram
 
 ### Hợp đồng đầu vào và đầu ra
 
-`POST /ocr` nhận ảnh qua `multipart/form-data`. Chế độ demo có thể yêu cầu ảnh xem trước đã thu nhỏ để đối chiếu. Trả kết quả thành công kể cả khi danh sách dòng rỗng. Các trường chính gồm:
+`POST /ocr` nhận một ảnh JPEG hoặc PNG trong trường multipart `file`. Trường tùy chọn `preview` nhận `true` hoặc `false`, mặc định `false`. Trả HTTP 200 kể cả khi danh sách dòng rỗng.
 
 | Trường | Nội dung |
 | --- | --- |
-| `text` | Văn bản toàn trang theo thứ tự đọc. |
-| `lines` | Danh sách theo thứ tự đọc. Mỗi mục gồm `text` và `polygon` chứa bốn điểm theo pixel của ảnh đã chuẩn hóa hướng. |
-| `image_size` | Rộng và cao của ảnh sau chuẩn hóa hướng, dùng để vẽ khung đúng tỷ lệ trên trình duyệt. |
-| `preprocessing` | Phép tăng cường được chọn và cờ cho biết có chỉnh phối cảnh hay không. |
-| `timings_ms` | Thời gian tiền xử lý, phát hiện, cắt dòng, nhận dạng, ghép kết quả và tổng thời gian xử lý. Bổ sung thời gian quét lại nếu bật tính năng. |
-| `warnings` | Các tình trạng người dùng cần biết, chẳng hạn không tìm thấy chữ hoặc ảnh có vùng khó đọc. Kèm tọa độ vùng khi hệ thống xác định được vị trí để người dùng xem lại hoặc chụp gần hơn. |
-| `preview` | Ảnh đã xử lý ở kích thước xem trước khi được yêu cầu trong chế độ demo. |
+| `text` | Văn bản toàn trang theo thứ tự đọc. Ảnh giao diện nhận diện được có dòng trống giữa các khối. |
+| `lines` | Danh sách theo thứ tự đọc. Mỗi mục gồm `text` và `polygon` chứa bốn cặp `[x, y]` theo pixel của ảnh đã chuẩn hóa hướng. |
+| `image_size` | Đối tượng gồm `width` và `height` theo pixel sau chuẩn hóa hướng, dùng để vẽ khung đúng tỷ lệ trên trình duyệt. |
+| `preprocessing` | `method` cho biết nhánh tăng cường. `perspective_corrected` cho biết có chỉnh phối cảnh hay không. |
+| `timings_ms` | `preprocessing`, `detection`, `cropping`, `recognition`, `assembly` và `total` tính trong pipeline. `queue_wait` đo thời gian chờ worker sau khi nhận multipart. Bổ sung thời gian quét lại nếu bật tính năng. |
+| `warnings` | Danh sách mã cảnh báo. Baseline trả `no_text_detected` khi không tìm thấy chữ. Cảnh báo vùng khó đọc kèm tọa độ khi hệ thống xác định được vị trí. |
+| `preview` | Data URL JPEG của ảnh đã tiền xử lý dùng cho detector, với cạnh dài tối đa 640 px khi gửi `preview=true`. |
+| `histograms` | Khi gửi `preview=true`, `before` và `after` chứa 256 số đếm pixel theo mức xám của ảnh làm việc trước và sau tăng cường. Web dùng chung thang `log₁₀(1 + số pixel)` để so sánh. |
 
 Ảnh dùng để vẽ đa giác phải cùng hướng với ảnh mà API dùng làm hệ tọa độ. Trong luồng chính, vẽ khung trên ảnh gốc đã chuẩn hóa hướng. Ảnh tăng cường dùng một khung xem riêng. Phần ảnh xem trước và thời gian hiển thị được tính vào số đo đầu cuối của web khi chế độ demo bật.
+
+Với ảnh giao diện nền sáng có đường ngăn thanh bên, thanh đầu trang và các thẻ nội dung rõ, pipeline đọc lần lượt từng khối. Các nhãn và giá trị trong thẻ được ghép theo ô điều khiển. Biểu tượng nhận diện được được loại trước bước đọc chữ. Pipeline tăng nét bằng FFT ở mép phải vùng cắt để kiểm tra dấu chấm sau ngoặc đóng và dấu chấm than bị bỏ sót. Ảnh tài liệu dùng thứ tự đọc một cột.
+
+API giới hạn **20 MiB mỗi ảnh**, **25 triệu pixel** và **20 MiB + 64 KiB cho cả multipart**. Phản hồi lỗi chứa `detail.code` và `detail.message`. Mã HTTP gồm 400 cho ảnh hỏng hoặc multipart lỗi, 413 khi vượt giới hạn, 415 cho định dạng gửi chưa hỗ trợ và 422 cho thiếu trường ảnh hoặc giá trị preview sai. Khi hết chỗ nhận yêu cầu, API trả 503 cùng `Retry-After`.
 
 ## 4. Thiết kế xử lý ảnh và OCR
 
@@ -99,9 +104,12 @@ Tính histogram mức xám trên vùng trang làm việc. $P_{50}$ là trung v�
 
 | Tình trạng | Nhánh chọn |
 | --- | --- |
-| Có dấu hiệu sáng tối không đều, $D > \tau_D$ | Ước lượng nền sáng bằng Gaussian rồi chuẩn hóa trong miền logarit theo Single-Scale Retinex. |
+| Nền gần đen với một phần nhỏ pixel sáng | Đảo mức xám cho detector và cho các dòng cắt từ ảnh ở độ phân giải nguồn. |
+| Có dấu hiệu sáng tối không đều, $D > \tau_D$ | Ước lượng nền sáng bằng bộ lọc thông thấp Gaussian trong miền tần số rồi chuẩn hóa trong miền logarit theo Single-Scale Retinex. |
 | Tối đều, $D \leq \tau_D$ và $P_{50} < \tau_L$ | Áp dụng biến đổi logarit với $I\in[0,1]$ và $\alpha>0$. |
 | Các trường hợp còn lại | Dùng ảnh làm việc hiện có cho detector. |
+
+Với nhánh đảo mức xám, loại nét trang trí nhận biết được trong vùng cắt. Khi nhận dạng một khoảng ngày tiếng Anh, đối chiếu dấu phân cách với nét ngang giữa hai số ngày trên ảnh trước khi sửa. Sửa `Al` thành `AI` khi toàn bộ cụm từ khớp với một dòng tiêu đề viết hoa có `AI` trên cùng ảnh.
 
 Với ảnh tối đều, hàm logarit kéo giãn các mức xám thấp:
 
@@ -109,7 +117,7 @@ $$
 I_{\mathrm{log}}=\frac{\ln(1+\alpha I)}{\ln(1+\alpha)}
 $$
 
-Với ảnh có bóng, $G_\sigma * I$ ước lượng nền sáng biến thiên chậm. $\varepsilon>0$ giúp phép logarit xác định. Kéo giãn kết quả về dải mức xám đầu vào của bước phát hiện. Chọn $\sigma$ theo tỷ lệ ảnh làm việc và thử trên tập validation.
+Với ảnh có bóng, $G_\sigma * I$ ước lượng nền sáng biến thiên chậm. Pipeline nhân phổ FFT của ảnh với đáp ứng Gaussian rồi dùng FFT ngược để lấy nền. Chế độ quét lại tăng nét khuếch đại phần tần số bổ sung của cùng bộ lọc. $\varepsilon>0$ giúp phép logarit xác định. Kéo giãn kết quả về dải mức xám đầu vào của bước phát hiện. Chọn $\sigma$ theo tỷ lệ ảnh làm việc và thử trên tập validation.
 
 $$
 R=\ln(I+\varepsilon)-\ln((G_\sigma * I)+\varepsilon)
@@ -165,7 +173,21 @@ Challenge 4 dùng ảnh cảnh thực chụp bằng Google Glass và gán nhãn 
 | [MiXaiLL76/ICDAR2015_OCR](https://huggingface.co/datasets/MiXaiLL76/ICDAR2015_OCR/viewer/default/test) | Split `test` có **2.077 ảnh từ cắt sẵn**, với hai cột `image` và `text`. Dùng để đo riêng Recognition của VietOCR trên CPU bằng CER hoặc tỷ lệ từ đọc đúng. Ghi revision `7993b8bd9e20756684c97d539f0043923793b1b5` khi chạy bản đã đối chiếu. |
 | [dlxjj/ICDAR2015](https://huggingface.co/datasets/dlxjj/ICDAR2015/tree/main) | Bản sao các gói ICDAR. Lấy `ch4_test_images.zip` và `Challenge4_Test_Task1_GT.zip` tại revision `58ed0792a6cd437674036f21ad0488354eda4387`. Ghép ảnh với nhãn tứ giác theo tên gốc để đánh giá Detection và toàn pipeline trên **500 ảnh đầy đủ**. Dataset Viewer của bản sao chỉ có cột ảnh, nên đọc nhãn riêng từ tệp ZIP. [Nguồn và giao thức Challenge 4](https://rrc.cvc.uab.es/?ch=4) |
 
-Tải dữ liệu một lần và chạy benchmark cục bộ bằng cùng checkpoint với app. Nếu fine-tune, cập nhật trọng số trên `train` và chọn ngưỡng hoặc cấu hình trên validation tách từ train. Giữ nguyên `test` cho đánh giá sau khi chốt cấu hình. Khi đo độ bền, báo riêng kết quả nhóm tối, nhòe và chữ nhỏ nếu đã gán nhóm trước khi xem kết quả. Ghi rõ bản sao sử dụng và trích nguồn ICDAR gốc. Kết quả OCR Việt–Anh trên trang tài liệu vẫn lấy từ tập ảnh tự thu thập.
+Nạp split Recognition bằng Python khi đã có thư viện `datasets`.
+
+```python
+from datasets import load_dataset
+
+ds = load_dataset(
+    "MiXaiLL76/ICDAR2015_OCR",
+    split="test",
+    revision="7993b8bd9e20756684c97d539f0043923793b1b5",
+)
+```
+
+Chạy cả hai bộ Hugging Face khi nghiệm thu OCR. Tải dữ liệu một lần và chạy benchmark cục bộ bằng cùng checkpoint với app. Nếu fine-tune, cập nhật trọng số trên `train` và chọn ngưỡng hoặc cấu hình trên validation tách từ train. Giữ nguyên `test` cho đánh giá sau khi chốt cấu hình. Khi đo độ bền, báo riêng kết quả nhóm tối, nhòe và chữ nhỏ nếu đã gán nhóm trước khi xem kết quả. Ghi rõ bản sao sử dụng và trích nguồn ICDAR gốc. Kết quả OCR Việt–Anh trên trang tài liệu vẫn lấy từ tập ảnh tự thu thập.
+
+Chạy `dataset/` trong một lượt test cục bộ riêng. Thư mục hiện có 500 JPG khớp tên và SHA-256 với `ch4_test_images.zip` ở revision trên và chỉ chứa ảnh. Nếu chấm lượt này, lấy nhãn từ ZIP tương ứng. Báo lượt chạy theo nguồn đường dẫn cục bộ và giữ một bộ 500 mẫu độc lập trong thống kê ICDAR. [Ma trận kiểm thử và dữ liệu](docs/SPRINTS.md#quy-tắc-kiểm-thử-và-dữ-liệu)
 
 ### Các phép so sánh
 
@@ -188,6 +210,8 @@ Tải dữ liệu một lần và chạy benchmark cục bộ bằng cùng check
 Dùng PyMuPDF để xử lý theo từng trang. Trang có lớp chữ sử dụng được thì trích xuất chữ và tọa độ khối trực tiếp. Trang scan thì render và dùng pipeline OCR ảnh. Thử 200–300 DPI làm mốc ban đầu rồi đo lại trên tài liệu chữ nhỏ. Trang có cả chữ nhúng và ảnh chứa chữ thì OCR các vùng thiếu nội dung, sau đó hợp nhất kết quả theo tọa độ. Đọc đúng thứ tự nhiều cột, phục hồi ô bảng hoặc xuất PDF có lớp chữ tìm kiếm được là các đầu ra riêng với tiêu chí kiểm thử riêng. [Trích xuất văn bản PDF](https://pymupdf.readthedocs.io/en/latest/recipes-text.html) · [Render trang PDF thành ảnh](https://pymupdf.readthedocs.io/en/latest/recipes-images.html)
 
 ## 8. Trình tự triển khai và tiêu chí nghiệm thu
+
+Xem [kế hoạch sprint](docs/SPRINTS.md) để tra phạm vi, đầu ra và tiêu chí nghiệm thu của từng bước.
 
 1. **Dựng baseline OCR trên CPU.** Chạy OCR trên ảnh rõ, lưu khung dòng và văn bản, đo thời gian từng bước. Kiểm tra ảnh tiếng Việt có dấu, ảnh tiếng Anh và ảnh có hai ngôn ngữ trên cùng dòng.
 2. **Nối web và API.** Hoàn thành camera, chọn ảnh, xem trước, chụp lại, hiển thị khung dòng và sao chép văn bản. Trên máy tính, thử chọn tệp và kéo thả JPG/PNG. Qua URL HTTPS của Quick Tunnel, kiểm tra trên Chrome Android và Safari iPhone nếu có hai thiết bị. Xác nhận trên điện thoại dùng để bảo vệ rằng nút **Chụp ảnh** mở được camera, ảnh dọc hiển thị đúng hướng và khung chữ khớp khi chuyển tab. Thử hủy chụp, chọn ảnh từ thư viện, ảnh chụp xiên, ảnh không chữ, tệp hỏng và upload lỗi rồi thử lại.

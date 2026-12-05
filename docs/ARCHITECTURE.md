@@ -98,6 +98,15 @@ Nút **Chọn ảnh** dùng trình chọn tệp của hệ điều hành. Vùng 
 - Cấu hình đường dẫn checkpoint, số luồng, kích thước ảnh và số ô quét thêm tại điểm khởi động. Bật quét lại sau khi thử độ phân giải cao hơn trên vùng nguồn và đo được lợi ích. Mỗi lượt quét thêm có giới hạn vùng để giữ p95 trong ngân sách đã chọn.
 - Đặt ảnh người dùng, dữ liệu đánh giá, checkpoint và kết quả benchmark ngoài thư mục tài nguyên web. Cấu hình đường dẫn cục bộ cho dữ liệu và mô hình. Nhật ký vận hành chỉ ghi trạng thái, nhánh xử lý, kích thước ảnh và thời gian, giúp truy lỗi mà vẫn giữ riêng nội dung tài liệu.
 
+Sprint 2 khởi động một worker CPU để nạp và sử dụng cặp mô hình trên cùng luồng. API nhận tối đa ba yêu cầu cùng lúc, gồm một lượt xử lý và tối đa hai lượt chờ. Cấu hình mặc định dùng 2 luồng tính toán và cạnh dài detector 960 px. Đặt `TEXTSNAP_CPU_THREADS`, `TEXTSNAP_DETECTOR_MAX_SIDE`, `TEXTSNAP_DETECTOR_DIR` hoặc `TEXTSNAP_CHECKPOINT` trước khi khởi động nếu cần đổi giá trị.
+
+Chạy thử API cục bộ bằng hai lệnh sau từ thư mục dự án. Chạy Uvicorn ở một terminal và gửi ảnh từ terminal khác.
+
+```bash
+.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
+curl -sS -F 'file=@data/sprint1_baseline/01.png' -F 'preview=true' http://127.0.0.1:8000/ocr
+```
+
 ### Lưu trọng số và dữ liệu cục bộ
 
 | Thư mục hoặc tệp | Nội dung |
@@ -114,6 +123,8 @@ Nút **Chọn ảnh** dùng trình chọn tệp của hệ điều hành. Vùng 
 **Benchmark trực tiếp** dùng `scripts/benchmark_ocr.py` để đo pipeline sau khi làm nóng, tách thời gian tiền xử lý, phát hiện, quét lại, cắt dòng và nhận dạng. Mỗi dòng số liệu gắn với mã ảnh, nhóm Việt/Anh/Việt–Anh, điều kiện ảnh, phiên bản mô hình và cấu hình CPU. Trên ICDAR 2015, chương trình đánh giá Recognition độc lập bằng crop theo nhãn từ. Đánh giá đầu cuối chạy từ ảnh đầy đủ. Tập tài liệu tự thu thập dùng nhãn dòng theo `SPEC.md`.
 
 Nạp mẫu benchmark từ dữ liệu đã tải về và ghi nguồn, revision, split cùng số mẫu thực tế. Bản từ đã cắt trên Hugging Face đưa trực tiếp vào recognizer. Bản ảnh đầy đủ đọc ZIP nhãn riêng để chấm detector và đầu cuối. Đo cùng tập ảnh và cấu hình CPU khi so các nhánh. Phần thời gian tải dữ liệu từ Hugging Face được tách khỏi số đo OCR.
+
+Nghiệm thu OCR chạy cả hai bộ Hugging Face đã ghim revision. Chạy `dataset/` riêng để kiểm tra luồng đọc ảnh từ thư mục cục bộ. Các ảnh hiện là bản sao của bộ ICDAR đầy đủ, vì vậy số mẫu độc lập lấy từ một bộ 500 ảnh. [Quy tắc kiểm thử và dữ liệu](SPRINTS.md#quy-tắc-kiểm-thử-và-dữ-liệu)
 
 **Benchmark web** đo từ lúc gửi ảnh đến lúc văn bản được hiển thị, với chế độ preview và đường truy cập (`localhost` hoặc URL Quick Tunnel) được ghi rõ trên mỗi phép chạy. So p50 và p95 ở web với thời gian pipeline để nhận ra phần chờ, truyền tệp hoặc hiển thị. Báo CER và Recall cùng độ trễ để thấy chi phí của nhánh quét chữ nhỏ hoặc ảnh tối, nhòe.
 
