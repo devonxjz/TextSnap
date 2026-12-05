@@ -22,7 +22,7 @@
 
 ## Tổng quan
 
-TextSnap được thiết kế để chụp ảnh bằng điện thoại hoặc tải JPG/PNG từ máy tính, rồi trích xuất chữ in **tiếng Việt, tiếng Anh và song ngữ**. Bản đầu tập trung vào tài liệu một trang, một cột. Giao diện cho xem ảnh gốc, ảnh sau xử lý, các khung chữ và văn bản có thể sao chép. [Mẫu trên máy tính](docs/design/desktop-result.png) · [Mẫu trên điện thoại](docs/design/mobile.png)
+TextSnap được thiết kế để chụp ảnh bằng điện thoại hoặc tải JPG/PNG từ máy tính, rồi trích xuất chữ in **tiếng Việt, tiếng Anh và song ngữ**. Bản đầu tập trung vào tài liệu một trang, một cột. Giao diện cho xem ảnh gốc, ảnh sau xử lý, các khung chữ và văn bản có thể sao chép. [Mẫu trên máy tính](../design/desktop-result.png) · [Mẫu trên điện thoại](../design/mobile.png)
 
 Hiện dự án có giao diện chụp hoặc chọn ảnh, pipeline OCR CPU, benchmark và API `POST /ocr`.
 
@@ -35,7 +35,7 @@ uv venv --python 3.12 .venv
 uv pip install --python .venv/bin/python -r requirment.txt
 ```
 
-Các ca tích hợp và API chạy thật cần hai checkpoint trong `weights/`. Nếu chưa có thư mục ảnh mẫu `data/sprint1_baseline/`, tạo theo [hướng dẫn chuẩn bị ảnh và trọng số](docs/SPRINT1_BASELINE.md).
+Các ca tích hợp và API chạy thật cần hai checkpoint trong `weights/`. Nếu chưa có thư mục ảnh mẫu `data/sprint1_baseline/`, tạo theo [hướng dẫn chuẩn bị ảnh và trọng số](SPRINT1_BASELINE.md).
 
 ### Chạy test tự động
 
@@ -67,27 +67,27 @@ curl --fail-with-body -sS -F 'file=@data/sprint1_baseline/01.png' http://127.0.0
 
 Để kiểm thử giao diện khi đã có Playwright và Chromium, giữ Uvicorn chạy rồi dùng `node --test tests/test_web.mjs`. Có thể đặt `PLAYWRIGHT_MODULE` trỏ đến bản Playwright có sẵn và `TEXTSNAP_TEST_URL` nếu dùng cổng khác.
 
-Xem cấu hình CPU, lệnh benchmark cho từng bộ dữ liệu và kịch bản trình diễn trong [báo cáo Sprint 5–6](docs/SPRINT5_6_REPORT.md).
+Xem cấu hình CPU, lệnh benchmark cho từng bộ dữ liệu và kịch bản trình diễn trong [báo cáo Sprint 5–6](SPRINT5_6_REPORT.md).
 
 ## Pipeline OCR
 
-![Pipeline dùng OpenCV để phân tích ảnh, PP-OCRv5 Mobile Det để phát hiện dòng và VietOCR vgg_seq2seq để nhận dạng](docs/diagrams/pipeline-ocr.png)
+![Pipeline dùng OpenCV để phân tích ảnh, PP-OCRv5 Mobile Det để phát hiện dòng và VietOCR vgg_seq2seq để nhận dạng](../diagrams/pipeline-ocr.png)
 
 Histogram giúp chọn ảnh gốc, logarit hoặc Retinex tùy độ sáng. Vùng chữ nhỏ nghi bị sót có thể được quét lại. Sau khi chốt khung, hệ thống cắt dòng từ ảnh gốc và đọc theo lô. [Model phát hiện PP-OCRv5 Mobile Det](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det) · [Model nhận dạng VietOCR](https://github.com/pbcquoc/vietocr/blob/master/config/vgg-seq2seq.yml)
 
 ## Kiến trúc hệ thống
 
-![Kiến trúc TextSnap từ trình duyệt qua Quick Tunnel tới FastAPI và OCR trên laptop, có nhánh trọng số cục bộ và benchmark ICDAR 2015](docs/diagrams/system-architecture.png)
+![Kiến trúc TextSnap từ trình duyệt qua Quick Tunnel tới FastAPI và OCR trên laptop, có nhánh trọng số cục bộ và benchmark ICDAR 2015](../diagrams/system-architecture.png)
 
-Cloudflare Quick Tunnel cấp link HTTPS cho buổi demo. FastAPI phục vụ cả giao diện và API. OpenCV và hai model chạy trên CPU laptop. [Chi tiết kiến trúc và cách demo](docs/ARCHITECTURE.md#7-kiến-trúc-triển-khai-demo)
+Cloudflare Quick Tunnel cấp link HTTPS cho buổi demo. FastAPI phục vụ cả giao diện và API. OpenCV và hai model chạy trên CPU laptop. [Chi tiết kiến trúc và cách demo](ARCHITECTURE.md#7-kiến-trúc-triển-khai-demo)
 
 ## Luồng dữ liệu
 
-![Tệp ảnh được giải mã, phát hiện đa giác chữ, cắt thành ảnh dòng và trả văn bản, khung cùng thời gian dưới dạng JSON](docs/diagrams/data-flow.png)
+![Tệp ảnh được giải mã, phát hiện đa giác chữ, cắt thành ảnh dòng và trả văn bản, khung cùng thời gian dưới dạng JSON](../diagrams/data-flow.png)
 
 ## Sơ đồ tuần tự
 
-![Trình duyệt gửi POST /ocr tới FastAPI, FastAPI gọi pipeline OCR và trả JSON kết quả về trình duyệt](docs/diagrams/sequence-ocr.png)
+![Trình duyệt gửi POST /ocr tới FastAPI, FastAPI gọi pipeline OCR và trả JSON kết quả về trình duyệt](../diagrams/sequence-ocr.png)
 
 ## Dữ liệu và đánh giá
 
@@ -100,8 +100,8 @@ Cloudflare Quick Tunnel cấp link HTTPS cho buổi demo. FastAPI phục vụ c�
 ## Tài liệu dự án
 
 - [Đặc tả](SPEC.md) có yêu cầu, công thức tiền xử lý, link tải trọng số và kế hoạch benchmark.
-- [Kiến trúc ứng dụng](docs/ARCHITECTURE.md) có cấu trúc thư mục, hợp đồng API và luồng camera điện thoại.
-- [Hướng dẫn đóng góp](AGENTS.md) có quy ước mã nguồn và kiểm thử.
+- [Kiến trúc ứng dụng](ARCHITECTURE.md) có cấu trúc thư mục, hợp đồng API và luồng camera điện thoại.
+- [Hướng dẫn đóng góp](../agents/AGENTS.md) có quy ước mã nguồn và kiểm thử.
 
 ## run command
 .venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1

@@ -1,16 +1,16 @@
 # TextSnap · Sprint 5 và 6
 
-[Tiêu chí sprint](SPRINTS.md#sprint-5--tối-ưu-cpu-và-chốt-cấu-hình) · [Yêu cầu chấm điểm](../SPEC.md#9-đối-chiếu-phiếu-chấm)
+[Tiêu chí sprint](SPRINTS.md#sprint-5--tối-ưu-cpu-và-chốt-cấu-hình) · [Yêu cầu chấm điểm](SPEC.md#9-đối-chiếu-phiếu-chấm)
 
 ## 1. Phương pháp và cấu hình CPU
 
-![Hình 1. Pipeline OCR tài liệu](diagrams/pipeline-ocr.png)
+![Hình 1. Pipeline OCR tài liệu](../diagrams/pipeline-ocr.png)
 
 *Hình 1. Luồng phát hiện khung, cắt dòng và nhận dạng trên ảnh tài liệu.*
 
 Một worker FastAPI tái sử dụng PP-OCRv5 Mobile Det và VietOCR `vgg_seq2seq` trên CPU. Mỗi yêu cầu OCR dùng tối đa hai luồng tính toán. Máy đo dùng Intel Core i7-6500U. Phiên bản gói, nguồn mô hình và SHA-256 của checkpoint nằm trong [manifest Sprint 1](SPRINT1_BASELINE.md#tài-sản-cục-bộ).
 
-Cấu hình chốt dùng cạnh detector **960 px**, **2 luồng**, **1 lượt OCR đồng thời**, **2 vị trí chờ** và **tắt quét lại**. Giữ ngưỡng trung vị tối 90 và chênh lệch ô 65. Đảo mức xám nếu ít nhất 90% pixel dưới mức 24 và ít nhất 1% pixel từ mức 128. Trên tài liệu tối đều, dùng $I'=\ln(1+9I)/\ln(10)$ với $I$ trong khoảng từ 0 đến 1. Histogram trên giao diện dùng $\log_{10}(1+n)$ với $n$ là số pixel của từng mức xám. [Đặc tả tiền xử lý](../SPEC.md#histogram-và-lựa-chọn-phép-tăng-cường)
+Cấu hình chốt dùng cạnh detector **960 px**, **2 luồng**, **1 lượt OCR đồng thời**, **2 vị trí chờ** và **tắt quét lại**. Giữ ngưỡng trung vị tối 90 và chênh lệch ô 65. Đảo mức xám nếu ít nhất 90% pixel dưới mức 24 và ít nhất 1% pixel từ mức 128. Trên tài liệu tối đều, dùng $I'=\ln(1+9I)/\ln(10)$ với $I$ trong khoảng từ 0 đến 1. Histogram trên giao diện dùng $\log_{10}(1+n)$ với $n$ là số pixel của từng mức xám. [Đặc tả tiền xử lý](SPEC.md#histogram-và-lựa-chọn-phép-tăng-cường)
 
 ## 2. Chọn cấu hình trên tập phát triển
 
@@ -26,7 +26,7 @@ Tập phát triển có ba trang tổng hợp độc lập `01`, `04` và `07`, 
 | 960 px, quét lại | 91,67% | 83,33% | 91,67% | 1,01% | 4.046 / 4.927 |
 | 960 px, quét lại và tăng nét | 91,67% | 83,33% | 91,67% | 1,01% | 4.572 / 5.527 |
 
-![Hình 2. Recall, CER và p95 của năm cấu hình](diagrams/sprint5-validation.png)
+![Hình 2. Recall, CER và p95 của năm cấu hình](../diagrams/sprint5-validation.png)
 
 *Hình 2. Năm cấu hình trên cùng chín ảnh. Thanh xanh đậm là cấu hình chốt.*
 
@@ -38,7 +38,7 @@ Trong phép đo riêng của recognizer, mỗi trang có bốn dòng, bốn nhó
 
 Ba ảnh nhỏ, tối và nhòe cho CER 0,67% với khung dự đoán tại 960 px và 2,01% khi cắt theo khung nhãn. Kết quả chỉ phản ánh ba ảnh suy giảm nhân tạo. Khung nhãn và khung dự đoán có viền khác nhau, nên chênh lệch CER phụ thuộc cả vào cách cắt. Tập nhỏ này chưa cho lý do để đổi checkpoint hay thêm recognizer riêng.
 
-![Hình 3. Vùng chữ nhỏ, tối và nhòe trước và sau biến đổi logarit](diagrams/sprint5-dark-preprocessing.png)
+![Hình 3. Vùng chữ nhỏ, tối và nhòe trước và sau biến đổi logarit](../diagrams/sprint5-dark-preprocessing.png)
 
 *Hình 3. Cùng vùng chữ trong ảnh thử, ở độ phân giải detector.*
 
@@ -140,7 +140,7 @@ Chương trình đo trình duyệt ghi từ lúc gửi `POST /ocr` đến khi v�
 
 Mỗi lượt đo gồm năm lần đọc ảnh mẫu công khai với preview bật và một lượt làm nóng. Localhost dùng loopback trên cổng 8014. HTTPS đi qua Cloudflare Quick Tunnel `cloudflared` 2026.12.0 bằng QUIC, qua mạng của cùng laptop. Bản ghi DNS công khai được xác minh trước khi đo và trình duyệt giữ kiểm tra TLS. Tunnel đã đóng sau lượt đo.
 
-`pytest` đạt 44/44 ca và Chromium đạt 5/5 ca, gồm kéo thả, mô phỏng chọn ảnh từ camera, hủy, thử lại, ảnh kết quả, khung chữ và sao chép. Lượt HTTPS xác nhận trình duyệt có secure context và trường camera có `capture="environment"`. Camera trên điện thoại thật, Chrome Android và Safari iPhone vẫn cần xác nhận trên thiết bị bảo vệ. [Hình 4. Màn hình tải ảnh](../data/sprint6/screenshots/desktop-upload.png) · [Hình 5. Kết quả desktop](../data/sprint6/screenshots/desktop-result.png) · [Hình 6. Kết quả mobile](../data/sprint6/screenshots/mobile-result.png)
+`pytest` đạt 44/44 ca và Chromium đạt 5/5 ca, gồm kéo thả, mô phỏng chọn ảnh từ camera, hủy, thử lại, ảnh kết quả, khung chữ và sao chép. Lượt HTTPS xác nhận trình duyệt có secure context và trường camera có `capture="environment"`. Camera trên điện thoại thật, Chrome Android và Safari iPhone vẫn cần xác nhận trên thiết bị bảo vệ. [Hình 4. Màn hình tải ảnh](../design/sprint6/desktop-upload.png) · [Hình 5. Kết quả desktop](../design/sprint6/desktop-result.png) · [Hình 6. Kết quả mobile](../design/sprint6/mobile-result.png)
 
 | Phiếu chấm | Minh chứng |
 | --- | --- |

@@ -1,6 +1,16 @@
 # Repository Guidelines
 
-This project specifies a CPU-based Vietnamese and English OCR web app. Start with [SPEC.md](SPEC.md) for requirements, model sources, and benchmarks. Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) before changing module boundaries, upload handling, or deployment. Interface mockups live in `docs/design/`.
+This project specifies a CPU-based Vietnamese and English OCR web app.
+
+## Project Index
+
+| Task | Reference |
+| --- | --- |
+| Start or review implementation | [OCR requirements and acceptance criteria](../overview/SPEC.md) |
+| Plan work or implement a sprint | [Sprint index, dependencies, and acceptance checks](../overview/SPRINTS.md) |
+| Change module boundaries, upload handling, or deployment | [Application architecture](../overview/ARCHITECTURE.md) |
+| Implement or verify the web UI | [Desktop upload](../design/desktop-upload.png) · [Desktop results](../design/desktop-result.png) · [Mobile](../design/mobile.png) |
+| Run OCR benchmarks or verify datasets | [Benchmark and dataset requirements](../overview/SPRINTS.md#quy-tắc-kiểm-thử-và-dữ-liệu) |
 
 ## Project Structure
 
@@ -21,6 +31,8 @@ For documentation changes, open edited Markdown files and verify relative links 
 Use four-space Python indentation, `snake_case` for functions and variables, and typed public interfaces. Use descriptive browser handler names such as `handleImageSelect`. Keep file validation and HTTP handling separate from OCR logic. Get approval before adding or upgrading dependencies.
 
 Write `test_*.py` tests first for parsing, input validation, branching logic, and meaningful API or security-sensitive changes. For bug fixes, reproduce the failure with an automated check, inspect affected callers, then confirm the check passes. Use small fixtures for routine tests. Record CPU timings and OCR quality separately when changing image processing or model behavior.
+
+For OCR acceptance, run both pinned [Hugging Face test datasets](../overview/SPEC.md#dữ-liệu-test-trên-hugging-face) from local downloads with the final CPU configuration. Run `dataset/` as a separate local test. The current 500 files are byte-for-byte copies of the Hugging Face scene test images, so report the local run as a duplicate of that test set. Keep the labeled Vietnamese and English document evaluation separate from ICDAR. Use validation data for configuration selection.
 
 ## Commits and Pull Requests
 
