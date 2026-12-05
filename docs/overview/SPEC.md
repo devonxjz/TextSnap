@@ -88,7 +88,7 @@ sequenceDiagram
 
 Ảnh dùng để vẽ đa giác phải cùng hướng với ảnh mà API dùng làm hệ tọa độ. Trong luồng chính, vẽ khung trên ảnh gốc đã chuẩn hóa hướng. Ảnh tăng cường dùng một khung xem riêng. Phần ảnh xem trước và thời gian hiển thị được tính vào số đo đầu cuối của web khi chế độ demo bật.
 
-Với ảnh giao diện nền sáng có đường ngăn thanh bên, thanh đầu trang và các thẻ nội dung rõ, pipeline đọc lần lượt từng khối. Các nhãn và giá trị trong thẻ được ghép theo ô điều khiển. Biểu tượng nhận diện được được loại trước bước đọc chữ. Pipeline tăng nét bằng FFT ở mép phải vùng cắt để kiểm tra dấu chấm sau ngoặc đóng và dấu chấm than bị bỏ sót. Ảnh tài liệu dùng thứ tự đọc một cột.
+Với ảnh giao diện nền sáng có đường ngăn thanh bên, thanh đầu trang và các thẻ nội dung rõ, pipeline đọc lần lượt từng khối. Các nhãn và giá trị trong thẻ được ghép theo ô điều khiển. Biểu tượng nhận diện được được loại trước bước đọc chữ. Pipeline dùng lọc thông cao Butterworth trong miền FFT ở mép phải vùng cắt để kiểm tra dấu chấm sau ngoặc đóng và dấu chấm than bị bỏ sót. Ảnh tài liệu dùng thứ tự đọc một cột.
 
 API giới hạn **20 MiB mỗi ảnh**, **25 triệu pixel** và **20 MiB + 64 KiB cho cả multipart**. Phản hồi lỗi chứa `detail.code` và `detail.message`. Mã HTTP gồm 400 cho ảnh hỏng hoặc multipart lỗi, 413 khi vượt giới hạn, 415 cho định dạng gửi chưa hỗ trợ và 422 cho thiếu trường ảnh hoặc giá trị preview sai. Khi hết chỗ nhận yêu cầu, API trả 503 cùng `Retry-After`.
 
@@ -117,11 +117,13 @@ $$
 I_{\mathrm{log}}=\frac{\ln(1+\alpha I)}{\ln(1+\alpha)}
 $$
 
-Với ảnh có bóng, $G_\sigma * I$ ước lượng nền sáng biến thiên chậm. Pipeline nhân phổ FFT của ảnh với đáp ứng Gaussian rồi dùng FFT ngược để lấy nền. Chế độ quét lại tăng nét khuếch đại phần tần số bổ sung của cùng bộ lọc. $\varepsilon>0$ giúp phép logarit xác định. Kéo giãn kết quả về dải mức xám đầu vào của bước phát hiện. Chọn $\sigma$ theo tỷ lệ ảnh làm việc và thử trên tập validation.
+Với ảnh có bóng, $G_\sigma * I$ ước lượng nền sáng biến thiên chậm. Pipeline nhân phổ FFT của ảnh với đáp ứng Gaussian rồi dùng FFT ngược để lấy nền. $\varepsilon>0$ giúp phép logarit xác định. Kéo giãn kết quả về dải mức xám đầu vào của bước phát hiện. Chọn $\sigma$ theo tỷ lệ ảnh làm việc và thử trên tập validation.
 
 $$
 R=\ln(I+\varepsilon)-\ln((G_\sigma * I)+\varepsilon)
 $$
+
+Khi quét lại ở chế độ tăng nét, bộ lọc thông cao Butterworth bậc 2 tách chi tiết từ phổ FFT với tần số cắt 0,18 chu kỳ/pixel. Pipeline dùng FFT ngược rồi cộng 0,7 lần phần chi tiết vào ảnh đầu vào để giữ độ sáng nền.
 
 Cấu hình đầu dùng ảnh tăng cường cho **phát hiện** và ảnh cắt từ nguồn cho **nhận dạng**. Nếu các dòng tối vẫn đọc sai dù khung đúng, làm một thí nghiệm riêng để kiểm tra ảnh cắt đã tăng cường có cải thiện CER hay không. [Bài báo gốc về Retinex](https://doi.org/10.1109/83.557356)
 

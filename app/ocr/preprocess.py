@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from math import ceil, log1p, pi
 
 import cv2
@@ -13,6 +14,7 @@ DARK_MEDIAN = 90
 UNEVEN_LIGHT_SPREAD = 65
 NEAR_BLACK_LEVEL = 24
 BRIGHT_INK_LEVEL = 128
+SHARPEN_CUTOFF = 0.18  # Cycles per pixel.
 LOG_TABLE = tuple(
     round(255 * log1p(LOG_ALPHA * level / 255) / log1p(LOG_ALPHA)) for level in range(256)
 )
@@ -38,7 +40,7 @@ def preprocess_for_detection(
     if high - low > UNEVEN_LIGHT_SPREAD:
         levels = pixels.astype(np.float32)
         sigma = max(1, min(gray.size) * 0.02)
-        background = gaussian_frequency_filter(levels, sigma, detail_gain=0).clip(0, 255)
+        background = gaussian_frequency_filter(levels, sigma).clip(0, 255)
         reflectance = np.log1p(levels) - np.log1p(background)
         enhanced = cv2.normalize(reflectance, None, 0, 255, cv2.NORM_MINMAX, dtype=cv2.CV_8U)
         return Image.fromarray(enhanced).convert("RGB"), Preprocessing(method="retinex"), histogram
@@ -49,15 +51,29 @@ def preprocess_for_detection(
 
 def sharpen_for_ocr(image: Image.Image) -> Image.Image:
     levels = np.asarray(image, dtype=np.float32)
-    filtered = gaussian_frequency_filter(levels, 1, detail_gain=1.7)
+    detail = _filter_frequencies(levels, 8, _butterworth_high_pass)
+    filtered = levels + 0.7 * detail
     return Image.fromarray(np.rint(filtered).clip(0, 255).astype(np.uint8))
 
 
+def _butterworth_high_pass(frequency_squared: NDArray[np.float32]) -> NDArray[np.float32]:
+    frequency_fourth = frequency_squared ** 2
+    return frequency_fourth / (frequency_fourth + SHARPEN_CUTOFF ** 4)
+
+
 def gaussian_frequency_filter(
-    levels: NDArray[np.float32], sigma: float, *, detail_gain: float,
+    levels: NDArray[np.float32], sigma: float,
+) -> NDArray[np.float32]:
+    return _filter_frequencies(
+        levels, ceil(4 * sigma), lambda frequency_squared: np.exp(-2 * (pi * sigma) ** 2 * frequency_squared),
+    )
+
+
+def _filter_frequencies(
+    levels: NDArray[np.float32], padding: int,
+    frequency_response: Callable[[NDArray[np.float32]], NDArray[np.float32]],
 ) -> NDArray[np.float32]:
     # Reflect the borders so the FFT does not treat opposite edges as adjacent pixels.
-    padding = ceil(4 * sigma)
     height, width = levels.shape[:2]
     padded_height = cv2.getOptimalDFTSize(height + 2 * padding)
     padded_width = cv2.getOptimalDFTSize(width + 2 * padding)
@@ -65,8 +81,7 @@ def gaussian_frequency_filter(
     padded = np.pad(levels, border if levels.ndim == 2 else (*border, (0, 0)), mode="reflect")
     fy = np.fft.fftfreq(padded_height).astype(np.float32)
     fx = np.fft.rfftfreq(padded_width).astype(np.float32)
-    low_pass = np.exp((-2 * (pi * sigma) ** 2) * (fy[:, None] ** 2 + fx ** 2))
-    response = low_pass + detail_gain * (1 - low_pass)
+    response = frequency_response(fy[:, None] ** 2 + fx ** 2)
     spectrum = np.fft.rfft2(padded, axes=(0, 1))
     spectrum *= response if levels.ndim == 2 else response[:, :, None]
     filtered = np.fft.irfft2(spectrum, s=(padded_height, padded_width), axes=(0, 1))
