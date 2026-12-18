@@ -24,6 +24,23 @@ def test_decode_applies_exif_orientation_to_rgb_source():
 
 
 @pytest.mark.parametrize(
+    ("mode", "background", "ink"),
+    [("RGBA", (0, 0, 0, 0), (0, 0, 0, 255)), ("LA", (0, 0), (0, 255))],
+)
+def test_decode_composites_a_transparent_png_onto_white_so_black_text_survives(mode, background, ink):
+    image = Image.new(mode, (40, 20), background)
+    image.paste(ink, (10, 5, 30, 15))
+    encoded = BytesIO()
+    image.save(encoded, format="PNG")
+
+    source = decode_image(encoded.getvalue())
+
+    assert source.mode == "RGB"
+    assert source.getpixel((0, 0)) == (255, 255, 255)
+    assert source.getpixel((20, 10)) == (0, 0, 0)
+
+
+@pytest.mark.parametrize(
     ("content", "limits", "error"),
     [
         ("broken", {}, "invalid"),

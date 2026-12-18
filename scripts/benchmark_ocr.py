@@ -56,7 +56,7 @@ def main() -> None:
     parser.add_argument("--checkpoint", type=Path, default=Path("weights/vietocr/vgg_seq2seq.pth"))
     parser.add_argument("--detector-side", type=int, default=DEFAULT_DETECTOR_MAX_SIDE)
     parser.add_argument("--threads", type=int, default=DEFAULT_CPU_THREADS)
-    parser.add_argument("--rescan", choices=("off", "on", "sharpen"), default=DEFAULT_RESCAN)
+    parser.add_argument("--rescan", choices=("off", "on"), default=DEFAULT_RESCAN)
     parser.add_argument("--repeats", type=int, default=1)
     parser.add_argument("--limit", type=int, help="Cap the number of images for a smoke run.")
     args = parser.parse_args()

@@ -59,8 +59,8 @@ def _load_pipeline() -> Callable[[Image.Image], OcrResult]:
     cpu_threads = _positive_setting("TEXTSNAP_CPU_THREADS", DEFAULT_CPU_THREADS)
     detector_max_side = _positive_setting("TEXTSNAP_DETECTOR_MAX_SIDE", DEFAULT_DETECTOR_MAX_SIDE)
     rescan = os.environ.get("TEXTSNAP_RESCAN", DEFAULT_RESCAN)
-    if rescan not in {"off", "on", "sharpen"}:
-        raise ValueError("TEXTSNAP_RESCAN must be off, on, or sharpen.")
+    if rescan not in {"off", "on"}:
+        raise ValueError("TEXTSNAP_RESCAN must be off or on.")
     cv2.setNumThreads(cpu_threads)
     os.environ.setdefault("PADDLE_PDX_DISABLE_MODEL_SOURCE_CHECK", "True")
     detect = load_detector(detector_dir, cpu_threads=cpu_threads)

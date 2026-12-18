@@ -50,6 +50,7 @@ def preprocess_for_detection(
 
 
 def sharpen_for_ocr(image: Image.Image) -> Image.Image:
+    # Only lifts faint punctuation dots before thresholding in ui_text; sharpening hurt recognition.
     levels = np.asarray(image, dtype=np.float32)
     detail = _filter_frequencies(levels, 8, _butterworth_high_pass)
     filtered = levels + 0.7 * detail

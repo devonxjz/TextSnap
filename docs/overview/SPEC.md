@@ -17,12 +17,12 @@ Bộ nhận dạng cần có từ vựng chứa các chữ và dấu tiếng Vi�
 | Phát hiện dòng với `PP-OCRv5_mobile_det` | Lấy bản inference của PaddlePaddle trên Hugging Face. Nếu tải thủ công, giữ chung các tệp `inference.json`, `inference.pdiparams` và `inference.yml` trong một thư mục để nạp bằng `TextDetection` trên CPU. [Model card chính thức](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det) · [Tệp inference](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det/tree/0d63e78e2b680928f6b1747d76a08db6e645efb7) |
 | Đọc dòng với VietOCR `vgg_seq2seq` | Dùng cấu hình `vgg_seq2seq` cùng checkpoint `.pth` do tác giả phát hành. Đặt `weights` trỏ đến tệp cục bộ khi chạy demo và benchmark. [Cấu hình của tác giả](https://github.com/pbcquoc/vietocr/blob/master/config/vgg-seq2seq.yml) · [Tải checkpoint](https://vocr.vn/data/vietocr/vgg_seq2seq.pth) |
 
-Có thể tải trọng số vào `weights/` và dữ liệu benchmark vào `data/` bên trong thư mục dự án. Lưu các thư mục này cục bộ và loại khỏi các commit Git. Giữ trong tài liệu hoặc manifest các thông tin để tải lại đúng bản gồm URL, revision nếu có và mã SHA-256 của tệp đã tải. Xem [cách tổ chức tài sản cục bộ](docs/ARCHITECTURE.md#lưu-trọng-số-và-dữ-liệu-cục-bộ).
+Có thể tải trọng số vào `weights/` và dữ liệu benchmark vào `data/` bên trong thư mục dự án. Lưu các thư mục này cục bộ và loại khỏi các commit Git. Giữ trong tài liệu hoặc manifest các thông tin để tải lại đúng bản gồm URL, revision nếu có và mã SHA-256 của tệp đã tải. Xem [cách tổ chức tài sản cục bộ](ARCHITECTURE.md#lưu-trọng-số-và-dữ-liệu-cục-bộ).
 
 ## 2. Yêu cầu sản phẩm
 
 - Giao diện ưu tiên điện thoại. Người dùng có thể bấm **Chụp ảnh** để mở camera hoặc **Chọn ảnh** để lấy ảnh có sẵn. Web cho xem trước và chụp lại trước khi gửi ảnh đi OCR.
-- Trên máy tính, **Chọn ảnh** mở trình chọn tệp của hệ điều hành. Người dùng cũng có thể kéo thả ảnh JPG, JPEG hoặc PNG. Hai thao tác cùng mở màn xem trước và gửi ảnh qua `POST /ocr` khi bấm **Đọc chữ**. [Mẫu màn hình tải ảnh](docs/design/desktop-upload.png)
+- Trên máy tính, **Chọn ảnh** mở trình chọn tệp của hệ điều hành. Người dùng cũng có thể kéo thả ảnh JPG, JPEG hoặc PNG. Hai thao tác cùng mở màn xem trước và gửi ảnh qua `POST /ocr` khi bấm **Đọc chữ**. [Mẫu màn hình tải ảnh](../../data/sprint6/screenshots/desktop-upload.png)
 - API giới hạn dung lượng tệp và số pixel giải mã. Kiểm tra định dạng thực tế và khả năng giải mã trước khi đưa ảnh vào mô hình. Trả lỗi rõ ràng cho tệp quá lớn, định dạng chưa hỗ trợ hoặc ảnh hỏng.
 - Kết quả gồm văn bản toàn trang, từng dòng kèm đa giác, nhánh tiền xử lý đã chọn và thời gian theo công đoạn. Khi xử lý thành công nhưng không phát hiện được dòng, trả kết quả rỗng kèm thông báo để người dùng kiểm tra hoặc chụp lại.
 - Demo có thể bật chế độ đối chiếu cùng một ảnh giữa OCR trực tiếp và OCR có tăng cường. Web hiển thị ảnh trước/sau, khung chữ trên ảnh gốc và văn bản có thể sao chép.
@@ -34,11 +34,11 @@ Có thể tải trọng số vào `weights/` và dữ liệu benchmark vào `dat
 2. **Xem trước và gửi ảnh.** Khi chụp hoặc chọn xong, hiển thị ảnh với hai thao tác **Chụp lại** hoặc **Đổi ảnh**, và **Đọc chữ**. Gợi ý chụp đủ bốn góc giấy, giữ máy ổn định và tránh bóng che chữ. Chỉ gửi ảnh khi bấm **Đọc chữ**. OCR dùng tệp ảnh người dùng chọn ở độ phân giải nguồn. Khi đang xử lý, giữ ảnh xem trước và chặn gửi trùng. Nếu upload lỗi, giữ ảnh để có thể thử lại.
 3. **Xem kết quả.** Màn hình hẹp hiển thị một cột với hai tab **Văn bản** và **Ảnh**. Tab **Ảnh** cho xem ảnh gốc có khung chữ và ảnh sau xử lý. Nút **Sao chép** nằm ở vị trí dễ bấm. Khi có vùng khó đọc, hiển thị nhãn bằng chữ cạnh dấu hiệu màu và chỉ vị trí nếu backend trả được tọa độ.
 
-Các nút chính trên điện thoại có vùng chạm tối thiểu **44 × 44 CSS px** theo mục tiêu thiết kế. Kiểm tra bố cục ở chiều rộng **360 và 390 CSS px**, cuộn dọc và giữ quyền phóng to của trình duyệt. Chừa khoảng cho thanh thao tác dưới cùng để phần cuối văn bản vẫn đọc được. Trên desktop, giữ bố cục đối chiếu ảnh và văn bản cạnh nhau. [Mẫu giao diện điện thoại](docs/design/mobile.png) · [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+Các nút chính trên điện thoại có vùng chạm tối thiểu **44 × 44 CSS px** theo mục tiêu thiết kế. Kiểm tra bố cục ở chiều rộng **360 và 390 CSS px**, cuộn dọc và giữ quyền phóng to của trình duyệt. Chừa khoảng cho thanh thao tác dưới cùng để phần cuối văn bản vẫn đọc được. Trên desktop, giữ bố cục đối chiếu ảnh và văn bản cạnh nhau. [Mẫu giao diện điện thoại](../../data/sprint6/screenshots/mobile-result.png) · [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 
 ## 3. Kiến trúc và luồng dữ liệu
 
-**Triển khai demo** dùng URL HTTPS tạm của **Cloudflare Quick Tunnel** để truy cập FastAPI chạy trên laptop. Giao diện và `POST /ocr` dùng cùng hostname. FastAPI, xử lý ảnh và hai mô hình OCR cùng chạy trên CPU laptop. Xem [kiến trúc triển khai demo](docs/ARCHITECTURE.md#7-kiến-trúc-triển-khai-demo).
+**Triển khai demo** dùng URL HTTPS tạm của **Cloudflare Quick Tunnel** để truy cập FastAPI chạy trên laptop. Giao diện và `POST /ocr` dùng cùng hostname. FastAPI, xử lý ảnh và hai mô hình OCR cùng chạy trên CPU laptop. Xem [kiến trúc triển khai demo](ARCHITECTURE.md#7-kiến-trúc-triển-khai-demo).
 
 | Thành phần | Trách nhiệm |
 | --- | --- |
@@ -82,7 +82,7 @@ sequenceDiagram
 | `image_size` | Đối tượng gồm `width` và `height` theo pixel sau chuẩn hóa hướng, dùng để vẽ khung đúng tỷ lệ trên trình duyệt. |
 | `preprocessing` | `method` cho biết nhánh tăng cường. `perspective_corrected` cho biết có chỉnh phối cảnh hay không. |
 | `timings_ms` | `preprocessing`, `detection`, `cropping`, `recognition`, `assembly` và `total` tính trong pipeline. `queue_wait` đo thời gian chờ worker sau khi nhận multipart. Bổ sung thời gian quét lại nếu bật tính năng. |
-| `warnings` | Danh sách mã cảnh báo. Baseline trả `no_text_detected` khi không tìm thấy chữ. Cảnh báo vùng khó đọc kèm tọa độ khi hệ thống xác định được vị trí. |
+| `warnings` | Danh sách mã cảnh báo. `no_text_detected` khi không tìm thấy chữ hoặc mọi dòng đọc ra rỗng. `image_blurred` khi mọi khung chữ đều quá mềm, `glare_detected` khi 2–50% pixel là trắng bão hòa, `page_rotated` khi đa số khung chữ cao hơn rộng. Cảnh báo vùng khó đọc kèm tọa độ khi hệ thống xác định được vị trí. |
 | `preview` | Data URL JPEG của ảnh đã tiền xử lý dùng cho detector, với cạnh dài tối đa 640 px khi gửi `preview=true`. |
 | `histograms` | Khi gửi `preview=true`, `before` và `after` chứa 256 số đếm pixel theo mức xám của ảnh làm việc trước và sau tăng cường. Web dùng chung thang `log₁₀(1 + số pixel)` để so sánh. |
 
@@ -123,14 +123,14 @@ $$
 R=\ln(I+\varepsilon)-\ln((G_\sigma * I)+\varepsilon)
 $$
 
-Khi quét lại ở chế độ tăng nét, bộ lọc thông cao Butterworth bậc 2 tách chi tiết từ phổ FFT với tần số cắt 0,18 chu kỳ/pixel. Pipeline dùng FFT ngược rồi cộng 0,7 lần phần chi tiết vào ảnh đầu vào để giữ độ sáng nền.
+Khi quét lại, từng ô lấy từ ảnh nguồn được tăng sáng theo cùng quy tắc với ảnh làm việc. Chế độ tăng nét bằng bộ lọc thông cao Butterworth đã bị loại bỏ: nó không đổi Recall và CER so với quét lại thường nhưng làm chậm thêm khoảng 0,5 s, và khi áp trước recognizer thì CER tăng vì sai dấu.
 
-Cấu hình đầu dùng ảnh tăng cường cho **phát hiện** và ảnh cắt từ nguồn cho **nhận dạng**. Nếu các dòng tối vẫn đọc sai dù khung đúng, làm một thí nghiệm riêng để kiểm tra ảnh cắt đã tăng cường có cải thiện CER hay không. [Bài báo gốc về Retinex](https://doi.org/10.1109/83.557356)
+Cấu hình đầu dùng ảnh tăng cường cho **phát hiện** và ảnh cắt từ nguồn cho **nhận dạng**. Crop hẹp hơn 128 mức xám được kéo giãn tương phản (mức 1% → 0, mức 99% → 255) trước khi nhận dạng; trên mười trang có nhãn, ảnh tối giảm hơn một nửa lỗi ký tự và ảnh sạch không đổi. [Bài báo gốc về Retinex](https://doi.org/10.1109/83.557356)
 
 ### Chữ nhỏ và ảnh có nhiều lỗi cùng lúc
 
 1. **Chữ nhỏ trên ảnh thu gọn nhưng còn đủ nét ở ảnh nguồn.** Chạy phát hiện toàn ảnh ở mức nhanh làm baseline. Thử thêm một lượt phát hiện ở độ phân giải cao hơn trên vùng nghi sót, chẳng hạn một dải có nét chữ nằm ngoài các khung đã tìm được. Khi lượt đầu không ra khung nhưng vùng trang vẫn có dấu hiệu chứa chữ, thử lượt bổ sung trong giới hạn đã đặt. Với vùng rộng, chia từ **ảnh nguồn** thành các ô có phần chồng mép để giảm nguy cơ cắt ngang dòng. Quy đổi khung về ảnh nguồn và gộp các khung trùng trước khi nhận dạng. Đo tỷ lệ dòng nhỏ tìm lại được và chi phí của lượt bổ sung.
-2. **Chữ vừa nhỏ, vừa tối hoặc nhòe.** Lấy vùng từ ảnh nguồn trước, điều chỉnh độ sáng cục bộ nếu còn tối hoặc bị bóng rồi chạy detector ở độ phân giải cao hơn trên vùng đó. Dùng logarit khi vùng tối đều, Retinex khi nền sáng không đều. Với nhòe nhẹ, thử tăng nét nhẹ trong một cấu hình thực nghiệm riêng vì thao tác này cũng có thể làm nhiễu và sai dấu. Cắt và nhận dạng sau khi đã gộp khung.
+2. **Chữ vừa nhỏ, vừa tối hoặc nhòe.** Lấy vùng từ ảnh nguồn trước, điều chỉnh độ sáng cục bộ nếu còn tối hoặc bị bóng rồi chạy detector ở độ phân giải cao hơn trên vùng đó. Dùng logarit khi vùng tối đều, Retinex khi nền sáng không đều. Không tăng nét: đã thử trước detector và trước recognizer, Recall không đổi mà CER tăng vì sai dấu. Cắt và nhận dạng sau khi đã gộp khung.
 3. **Ảnh nguồn đã mất chi tiết.** Nếu các nét nhỏ đã dính vào nhau vì nhòe nặng, bị lóa trắng hoặc nằm ngoài khung ảnh, phóng to chỉ nội suy từ các pixel hiện có. Hiển thị kết quả đọc được cùng cảnh báo khi phát hiện dấu hiệu ảnh khó đọc. Gợi ý chụp gần hơn, giữ máy ổn định và dùng ánh sáng đều. Giới hạn lượt quét bổ sung theo ngân sách CPU. Khi kiểm thử, ghi riêng trường hợp hệ thống đọc sai mà không phát cảnh báo.
 
 Chọn mức độ phân giải, phần chồng mép và điều kiện kích hoạt trên tập validation. Đánh giá riêng trường hợp kết hợp **chữ nhỏ + tối + nhòe**, vì kết quả trên từng lỗi riêng khó dự báo chất lượng khi chúng xuất hiện cùng lúc. [Thông số giới hạn kích thước Detection](https://www.paddleocr.ai/main/en/version3.x/module_usage/text_detection.html) · [Phép nội suy và biến đổi hình học OpenCV](https://docs.opencv.org/4.x/da/d54/group__imgproc__transform.html)
@@ -189,7 +189,7 @@ ds = load_dataset(
 
 Chạy cả hai bộ Hugging Face khi nghiệm thu OCR. Tải dữ liệu một lần và chạy benchmark cục bộ bằng cùng checkpoint với app. Nếu fine-tune, cập nhật trọng số trên `train` và chọn ngưỡng hoặc cấu hình trên validation tách từ train. Giữ nguyên `test` cho đánh giá sau khi chốt cấu hình. Khi đo độ bền, báo riêng kết quả nhóm tối, nhòe và chữ nhỏ nếu đã gán nhóm trước khi xem kết quả. Ghi rõ bản sao sử dụng và trích nguồn ICDAR gốc. Kết quả OCR Việt–Anh trên trang tài liệu vẫn lấy từ tập ảnh tự thu thập.
 
-Chạy `dataset/` trong một lượt test cục bộ riêng. Thư mục hiện có 500 JPG khớp tên và SHA-256 với `ch4_test_images.zip` ở revision trên và chỉ chứa ảnh. Nếu chấm lượt này, lấy nhãn từ ZIP tương ứng. Báo lượt chạy theo nguồn đường dẫn cục bộ và giữ một bộ 500 mẫu độc lập trong thống kê ICDAR. [Ma trận kiểm thử và dữ liệu](docs/SPRINTS.md#quy-tắc-kiểm-thử-và-dữ-liệu)
+Chạy `dataset/` trong một lượt test cục bộ riêng. Thư mục hiện có 500 JPG khớp tên và SHA-256 với `ch4_test_images.zip` ở revision trên và chỉ chứa ảnh. Nếu chấm lượt này, lấy nhãn từ ZIP tương ứng. Báo lượt chạy theo nguồn đường dẫn cục bộ và giữ một bộ 500 mẫu độc lập trong thống kê ICDAR. [Ma trận kiểm thử và dữ liệu](SPRINTS.md#quy-tắc-kiểm-thử-và-dữ-liệu)
 
 ### Các phép so sánh
 
@@ -213,7 +213,7 @@ Dùng PyMuPDF để xử lý theo từng trang. Trang có lớp chữ sử dụn
 
 ## 8. Trình tự triển khai và tiêu chí nghiệm thu
 
-Xem [kế hoạch sprint](docs/SPRINTS.md) để tra phạm vi, đầu ra và tiêu chí nghiệm thu của từng bước.
+Xem [kế hoạch sprint](SPRINTS.md) để tra phạm vi, đầu ra và tiêu chí nghiệm thu của từng bước.
 
 1. **Dựng baseline OCR trên CPU.** Chạy OCR trên ảnh rõ, lưu khung dòng và văn bản, đo thời gian từng bước. Kiểm tra ảnh tiếng Việt có dấu, ảnh tiếng Anh và ảnh có hai ngôn ngữ trên cùng dòng.
 2. **Nối web và API.** Hoàn thành camera, chọn ảnh, xem trước, chụp lại, hiển thị khung dòng và sao chép văn bản. Trên máy tính, thử chọn tệp và kéo thả JPG/PNG. Qua URL HTTPS của Quick Tunnel, kiểm tra trên Chrome Android và Safari iPhone nếu có hai thiết bị. Xác nhận trên điện thoại dùng để bảo vệ rằng nút **Chụp ảnh** mở được camera, ảnh dọc hiển thị đúng hướng và khung chữ khớp khi chuyển tab. Thử hủy chụp, chọn ảnh từ thư viện, ảnh chụp xiên, ảnh không chữ, tệp hỏng và upload lỗi rồi thử lại.
@@ -227,6 +227,6 @@ Xem [kế hoạch sprint](docs/SPRINTS.md) để tra phạm vi, đầu ra và ti
 | --- | --- |
 | 1.1–1.5 · Giải pháp và cài đặt | Mô tả ảnh điện thoại, sơ đồ luồng, công thức histogram và logarit, ảnh trước/sau, giải thích Detection và Recognition, demo upload và cải tiến theo điều kiện ảnh. |
 | 2.1–2.5 · Thực nghiệm và đánh giá | Tập ảnh có nhãn, cách chia tập, bảng Precision/Recall/F1/CER và thời gian CPU, so sánh baseline, ca thất bại và thử nghiệm bỏ bước xử lý. |
-| 3.1–3.5 · Báo cáo | Cơ sở lý thuyết, phương pháp, thiết lập thực nghiệm, kết quả và giới hạn. Đánh số hình, bảng và thống nhất trích dẫn IEEE hoặc APA. |
+| 3.1–3.5 · Báo cáo | Cơ sở lý thuyết, phương pháp, thiết lập thực nghiệm, kết quả và giới hạn. Đánh số hình, bảng và thống nhất trích dẫn IEEE. |
 
-Phiếu có ba nhóm mục, mỗi nhóm 110 điểm, tổng thang điểm 330. Khi chia nhiệm vụ, áp dụng giới hạn 40 điểm mỗi sinh viên trong một nhóm mục, 100 điểm mỗi sinh viên toàn phiếu và một sinh viên phụ trách vấn đáp cho mỗi nội dung. Hai điểm cần xác nhận với giảng viên là **có bắt buộc huấn luyện không** và **ICDAR 2015 có phải bộ dữ liệu bắt buộc không**.
+Phiếu có ba nhóm mục, mỗi nhóm 110 điểm, tổng thang điểm 330. Khi chia nhiệm vụ, áp dụng giới hạn 40 điểm mỗi sinh viên trong một nhóm mục, 100 điểm mỗi sinh viên toàn phiếu và một sinh viên phụ trách vấn đáp cho mỗi nội dung. Đề cuối kỳ yêu cầu minh chứng huấn luyện khi dùng Deep Learning, báo cáo tối thiểu 40 trang không tính phụ lục và trích dẫn IEEE. ICDAR 2015 là bộ đối chứng do dự án chọn. Thang 330 điểm nêu ở trên thuộc phiếu phân công của nhóm và không xuất hiện trong đề cuối kỳ ba trang.

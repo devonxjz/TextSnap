@@ -243,6 +243,9 @@ function showResult(result) {
   const warnings = result.warnings || [];
   get("warning-text").textContent = warnings.map((warning) => {
     if (warning === "no_text_detected") return "Không tìm thấy chữ. Hãy thử chụp gần hơn và đủ sáng.";
+    if (warning === "image_blurred") return "Ảnh bị nhòe. Hãy giữ máy ổn định và chụp lại.";
+    if (warning === "glare_detected") return "Ảnh bị lóa. Hãy chụp lại với ánh sáng đều, tránh phản chiếu.";
+    if (warning === "page_rotated") return "Ảnh có thể đang xoay ngang. Hãy xoay ảnh thẳng đứng rồi đọc lại.";
     return warning?.message || "Có vùng chữ cần kiểm tra.";
   }).join(" ");
   get("result-notice").hidden = warnings.length === 0;

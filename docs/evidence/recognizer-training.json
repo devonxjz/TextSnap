@@ -1,0 +1,78 @@
+{
+  "seed": 31,
+  "optimizer": "AdamW",
+  "learning_rate": 0.0001,
+  "batch_size": 8,
+  "epochs": 4,
+  "lines_per_page_limit": 6,
+  "initial_checkpoint": "weights/vietocr/vgg_seq2seq.pth",
+  "best_epoch": 4,
+  "splits": {
+    "train": {
+      "pages": 23,
+      "crops": 138
+    },
+    "validation": {
+      "pages": 8,
+      "crops": 48
+    },
+    "test": {
+      "pages": 12,
+      "crops": 72
+    }
+  },
+  "history": [
+    {
+      "epoch": 1,
+      "train": {
+        "loss": 0.6263430599156801,
+        "token_accuracy": 0.8932778932778933
+      },
+      "validation": {
+        "loss": 0.5289694484952209,
+        "token_accuracy": 0.9074675324675324
+      }
+    },
+    {
+      "epoch": 2,
+      "train": {
+        "loss": 0.5639159680858554,
+        "token_accuracy": 0.8995148995148995
+      },
+      "validation": {
+        "loss": 0.49323012157307045,
+        "token_accuracy": 0.9074675324675324
+      }
+    },
+    {
+      "epoch": 3,
+      "train": {
+        "loss": 0.5160017773684576,
+        "token_accuracy": 0.9022869022869023
+      },
+      "validation": {
+        "loss": 0.4682527831816054,
+        "token_accuracy": 0.9090909090909091
+      }
+    },
+    {
+      "epoch": 4,
+      "train": {
+        "loss": 0.47904897393427703,
+        "token_accuracy": 0.9057519057519058
+      },
+      "validation": {
+        "loss": 0.4490169673287249,
+        "token_accuracy": 0.9090909090909091
+      }
+    }
+  ],
+  "baseline_test": {
+    "exact_accuracy": 0.3888888888888889,
+    "cer": 0.34051724137931033
+  },
+  "fine_tuned_test": {
+    "exact_accuracy": 0.3888888888888889,
+    "cer": 0.33512931034482757
+  }
+}

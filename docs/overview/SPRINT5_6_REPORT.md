@@ -1,16 +1,16 @@
 # TextSnap · Sprint 5 và 6
 
-[Tiêu chí sprint](SPRINTS.md#sprint-5--tối-ưu-cpu-và-chốt-cấu-hình) · [Yêu cầu chấm điểm](../SPEC.md#9-đối-chiếu-phiếu-chấm)
+[Tiêu chí sprint](SPRINTS.md#sprint-5--tối-ưu-cpu-và-chốt-cấu-hình) · [Yêu cầu chấm điểm](SPEC.md#9-đối-chiếu-phiếu-chấm)
 
 ## 1. Phương pháp và cấu hình CPU
 
-![Hình 1. Pipeline OCR tài liệu](diagrams/pipeline-ocr.png)
+![Hình 1. Pipeline OCR tài liệu](../diagrams/pipeline-ocr.png)
 
 *Hình 1. Luồng phát hiện khung, cắt dòng và nhận dạng trên ảnh tài liệu.*
 
 Một worker FastAPI tái sử dụng PP-OCRv5 Mobile Det và VietOCR `vgg_seq2seq` trên CPU. Mỗi yêu cầu OCR dùng tối đa hai luồng tính toán. Máy đo dùng Intel Core i7-6500U. Phiên bản gói, nguồn mô hình và SHA-256 của checkpoint nằm trong [manifest Sprint 1](SPRINT1_BASELINE.md#tài-sản-cục-bộ).
 
-Cấu hình chốt dùng cạnh detector **960 px**, **2 luồng**, **1 lượt OCR đồng thời**, **2 vị trí chờ** và **tắt quét lại**. Giữ ngưỡng trung vị tối 90 và chênh lệch ô 65. Đảo mức xám nếu ít nhất 90% pixel dưới mức 24 và ít nhất 1% pixel từ mức 128. Trên tài liệu tối đều, dùng $I'=\ln(1+9I)/\ln(10)$ với $I$ trong khoảng từ 0 đến 1. Histogram trên giao diện dùng $\log_{10}(1+n)$ với $n$ là số pixel của từng mức xám. [Đặc tả tiền xử lý](../SPEC.md#histogram-và-lựa-chọn-phép-tăng-cường)
+Cấu hình chốt dùng cạnh detector **960 px**, **2 luồng**, **1 lượt OCR đồng thời**, **2 vị trí chờ** và **tắt quét lại**. Giữ ngưỡng trung vị tối 90 và chênh lệch ô 65. Đảo mức xám nếu ít nhất 90% pixel dưới mức 24 và ít nhất 1% pixel từ mức 128. Trên tài liệu tối đều, dùng $I'=\ln(1+9I)/\ln(10)$ với $I$ trong khoảng từ 0 đến 1. Histogram trên giao diện dùng $\log_{10}(1+n)$ với $n$ là số pixel của từng mức xám. [Đặc tả tiền xử lý](SPEC.md#histogram-và-lựa-chọn-phép-tăng-cường)
 
 ## 2. Chọn cấu hình trên tập phát triển
 
@@ -26,11 +26,11 @@ Tập phát triển có ba trang tổng hợp độc lập `01`, `04` và `07`, 
 | 960 px, quét lại | 91,67% | 83,33% | 91,67% | 1,01% | 4.046 / 4.927 |
 | 960 px, quét lại và tăng nét | 91,67% | 83,33% | 91,67% | 1,01% | 4.572 / 5.527 |
 
-![Hình 2. Recall, CER và p95 của năm cấu hình](diagrams/sprint5-validation.png)
+![Hình 2. Recall, CER và p95 của năm cấu hình](../diagrams/sprint5-validation.png)
 
 *Hình 2. Năm cấu hình trên cùng chín ảnh. Thanh xanh đậm là cấu hình chốt.*
 
-Mức 1280 khớp 35/36 khung so với 33/36 tại 960, trong khi CER bằng nhau và p95 tăng khoảng 34%. Mức 960 phù hợp với ưu tiên độ trễ của demo. Quét lại kích hoạt ở sáu ảnh thử có chữ nhỏ. Lượt quét dùng tối đa bốn ô nguồn chồng mép, tăng sáng tự động theo từng ô, quy đổi bốn góc và bỏ khung trùng trước nhận dạng. Trên tập này, cả hai cấu hình quét lại đạt cùng Recall với 960 px và làm p95 tăng. Đặt `TEXTSNAP_RESCAN=on` hoặc `sharpen` trước khi chạy app nếu cần thử nghiệm.
+Mức 1280 khớp 35/36 khung so với 33/36 tại 960, trong khi CER bằng nhau và p95 tăng khoảng 34%. Mức 960 phù hợp với ưu tiên độ trễ của demo. Quét lại kích hoạt ở sáu ảnh thử có chữ nhỏ. Lượt quét dùng tối đa bốn ô nguồn chồng mép, tăng sáng tự động theo từng ô, quy đổi bốn góc và bỏ khung trùng trước nhận dạng. Trên tập này, cả hai cấu hình quét lại đạt cùng Recall với 960 px và làm p95 tăng. Tăng nét trước detector không đổi Recall và CER so với quét lại thường nhưng làm chậm thêm khoảng 0,5 s, nên chế độ `sharpen` đã được loại bỏ khỏi mã nguồn và `--rescan` chỉ còn `off` hoặc `on`. Đặt `TEXTSNAP_RESCAN=on` trước khi chạy app nếu cần thử nghiệm.
 
 P95 của phép đo nhỏ này lấy điểm lớn nhất trong chín lượt. Ngưỡng xử lý được khóa cho benchmark hiện tại và còn cần đánh giá thêm trên tài liệu chụp thật.
 
@@ -38,7 +38,7 @@ Trong phép đo riêng của recognizer, mỗi trang có bốn dòng, bốn nhó
 
 Ba ảnh nhỏ, tối và nhòe cho CER 0,67% với khung dự đoán tại 960 px và 2,01% khi cắt theo khung nhãn. Kết quả chỉ phản ánh ba ảnh suy giảm nhân tạo. Khung nhãn và khung dự đoán có viền khác nhau, nên chênh lệch CER phụ thuộc cả vào cách cắt. Tập nhỏ này chưa cho lý do để đổi checkpoint hay thêm recognizer riêng.
 
-![Hình 3. Vùng chữ nhỏ, tối và nhòe trước và sau biến đổi logarit](diagrams/sprint5-dark-preprocessing.png)
+![Hình 3. Vùng chữ nhỏ, tối và nhòe trước và sau biến đổi logarit](../diagrams/sprint5-dark-preprocessing.png)
 
 *Hình 3. Cùng vùng chữ trong ảnh thử, ở độ phân giải detector.*
 
@@ -76,27 +76,53 @@ Thời gian mỗi crop bằng thời gian suy luận của lô chia cho số cro
 
 Ở 960 px, CER toàn trang là 0% trên một trang Việt, 2,17% trên một trang Anh và 1,35% trên hai trang song ngữ. Bốn tài liệu tổng hợp này đánh giá hồi quy trên chữ in. Cần bộ ảnh chụp thật có nhãn để đánh giá điều kiện chụp trong thực tế.
 
-**Bảng 5. Ca giới hạn có nhãn tại 960 px**
+**Bảng 5. Ca giới hạn có nhãn tại 960 px sau khi bổ sung cảnh báo và ảnh xoay**
 
 | Điều kiện | Khung khớp | Lỗi ký tự | Cảnh báo |
 | --- | ---: | ---: | --- |
 | Chữ nhỏ, tối và nhòe | 3/4 | 0/106 | Rỗng |
-| Nhòe nặng | 0/4 | 105/106 | Rỗng |
-| Lóa mô phỏng | 0/4 | 79/106 | Rỗng |
+| Nhòe nặng | 0/4 | 105/106 | `image_blurred` |
+| Lóa mô phỏng bằng khối trắng | 0/4 | 79/106 | Rỗng |
+| Lóa mềm trên giấy xám | 4/4 | 0/106 | `glare_detected` |
 | Che hai dòng cuối | 2/4 | 38/106 | Rỗng |
 | Trắng | 0 dòng dự đoán | 0 lỗi chèn | `no_text_detected` |
+| Xoay 90° | 4/4 | 100/106 | `page_rotated` |
+| Xoay 180° | 4/4 | 94/106 | Rỗng |
+| Xoay 270° | 4/4 | 88/106 | `page_rotated` |
+
+Pipeline cảnh báo khi mọi khung chữ đều mềm hơn ngưỡng **0,0025** (phương sai Laplacian chia bình phương độ tương phản của crop), khi 2–50% pixel là trắng bão hòa, hoặc khi đa số khung cao hơn rộng. Trang trắng phẳng, trang tối nhưng sắc và trang thưa chữ không bị báo nhòe. Ảnh PNG trong suốt được ghép lên nền trắng trước khi đọc, nên chữ đen không còn mất vào nền. Các ngưỡng được khớp trên ảnh tổng hợp và cần hiệu chỉnh trên ảnh chụp điện thoại có nhãn.
+
+**Ca đọc sai mà không có cảnh báo:** khối trắng mô phỏng trùng dấu hiệu với nền giấy trắng, và trang xoay 180° cho chữ rác ở cả bốn dòng vì detector vẫn tìm đủ khung ngang. Với mô hình hiện có không có tín hiệu rẻ nào phân biệt đúng hay ngược 180° (điểm tin cậy của detector, vị trí đường mực và độ ổn định của recognizer đều chồng lấn). Tự động xoay lại cần mô hình phân loại hướng trang; chờ đo trên ảnh chụp thật trước khi thêm.
 
 Trên localhost, ảnh xiên mô phỏng giữ đủ bốn khung trong hệ tọa độ nguồn. Tệp hỏng trả HTTP 400. Đường dẫn tới checkpoint trả HTTP 404. Chứng nhận từng dùng để kiểm tra hồi quy vẫn khớp 9/9 dòng.
 
+**Tăng sáng và làm nét trước khi nhận dạng.** Detector đã tìm khung trên ảnh tăng sáng, nhưng crop đưa vào recognizer vẫn lấy từ ảnh nguồn. Bảng 6 so sánh các cách xử lý crop trên năm trang phát triển (`01`, `03`, `05`, `07`, `09`) với ba điều kiện suy giảm nhân tạo, cùng lúc đo trên cả năm trang giữ riêng trước khi chọn.
+
+**Bảng 6. CER (%) của recognizer theo cách xử lý crop**
+
+| Điều kiện | Không xử lý | Kéo giãn tương phản p1–p99 | Logarit | CLAHE | Unsharp mask | Butterworth (có sẵn) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Sạch | 1,4 | 1,4 | 1,2 | 1,6 | 3,7 | 2,9 |
+| Tối 28% | 3,9 | 2,0 | 3,5 | 3,7 | 17,3 | 12,0 |
+| Tối 15% | 5,7 | 1,6 | 3,5 | 4,7 | 17,8 | 12,2 |
+| Nhòe 3 px | 2,7 | 3,5 | 3,9 | 2,9 | 2,0 | 2,2 |
+| Nhỏ, tối và nhòe | 0,0 | 0,0 | 0,0 | 0,0 | 0,0 | 0,0 |
+
+Kéo giãn tương phản từng crop (mức 1% → 0, mức 99% → 255) chỉ áp dụng khi crop hẹp hơn 128 mức xám. Trên mười trang có nhãn, ảnh sạch giữ nguyên 12/1.008 lỗi, ảnh tối 15% giảm từ 45 xuống 13 lỗi và ảnh tối 28% từ 36 xuống 16 lỗi. Làm nét làm sai dấu trên ảnh sạch và ảnh tối, chỉ đỡ nhẹ ở nhòe 3 px, nên đã loại bỏ khỏi pipeline. Tăng sáng toàn trang bằng logarit trước detector cho 2,7% trên ảnh tối 15%, kém hơn xử lý tại crop (1,6%) và làm thay đổi đầu vào của detector.
+
 ## 4. Lệnh tái lập
 
-Chạy tại thư mục gốc dự án. `data/sprint5/` và `data/sprint6/` là thư mục kết quả cục bộ.
+Chạy tại thư mục gốc dự án. `data/sprint5/` và `data/sprint6/` là thư mục kết quả cục bộ. Sau khi loại bỏ chế độ tăng nét, `validate_sprint5` chạy bốn cấu hình; Bảng 1 và Hình 2 giữ nguyên số đo của năm cấu hình gốc.
 
 ```bash
 mkdir -p data/sprint5 data/sprint6
 OMP_WAIT_POLICY=PASSIVE .venv/bin/python -m scripts.validate_sprint5 > data/sprint5/validation.json
 OMP_WAIT_POLICY=PASSIVE .venv/bin/python -m scripts.validate_sprint5 --recognition-study > data/sprint5/recognition_threads.json
 .venv/bin/python -m scripts.validate_sprint5 --examples data/sprint5/examples
+OMP_WAIT_POLICY=PASSIVE .venv/bin/python -m scripts.validate_sprint5 --examples data/sprint7/examples
+OMP_WAIT_POLICY=PASSIVE .venv/bin/python -m scripts.benchmark_ocr \
+  --manifest data/sprint7/examples/failure_cases.json --threads 2 --detector-side 960 --rescan off \
+  > data/sprint7/failures.json
 OMP_WAIT_POLICY=PASSIVE .venv/bin/python -m scripts.benchmark_ocr \
   --manifest data/sprint5/examples/heldout.json --threads 2 --detector-side 960 --rescan off \
   > data/sprint6/documents.json
@@ -130,7 +156,7 @@ node scripts/benchmark_web.mjs http://127.0.0.1:8000 > data/sprint6/web_local.js
 
 Chương trình đo trình duyệt ghi từ lúc gửi `POST /ocr` đến khi văn bản xuất hiện, sau một lượt làm nóng. Đo laptop localhost và URL HTTPS thành hai lượt, kèm trình duyệt, thiết bị, kết nối mạng và trạng thái preview.
 
-**Bảng 6. Độ trễ web, Chromium 156 trên laptop**
+**Bảng 7. Độ trễ web, Chromium 156 trên laptop**
 
 | Phép đo | Localhost p50 / p95 | HTTPS p50 / p95 |
 | --- | ---: | ---: |
@@ -140,7 +166,7 @@ Chương trình đo trình duyệt ghi từ lúc gửi `POST /ocr` đến khi v�
 
 Mỗi lượt đo gồm năm lần đọc ảnh mẫu công khai với preview bật và một lượt làm nóng. Localhost dùng loopback trên cổng 8014. HTTPS đi qua Cloudflare Quick Tunnel `cloudflared` 2026.12.0 bằng QUIC, qua mạng của cùng laptop. Bản ghi DNS công khai được xác minh trước khi đo và trình duyệt giữ kiểm tra TLS. Tunnel đã đóng sau lượt đo.
 
-`pytest` đạt 44/44 ca và Chromium đạt 5/5 ca, gồm kéo thả, mô phỏng chọn ảnh từ camera, hủy, thử lại, ảnh kết quả, khung chữ và sao chép. Lượt HTTPS xác nhận trình duyệt có secure context và trường camera có `capture="environment"`. Camera trên điện thoại thật, Chrome Android và Safari iPhone vẫn cần xác nhận trên thiết bị bảo vệ. [Hình 4. Màn hình tải ảnh](../data/sprint6/screenshots/desktop-upload.png) · [Hình 5. Kết quả desktop](../data/sprint6/screenshots/desktop-result.png) · [Hình 6. Kết quả mobile](../data/sprint6/screenshots/mobile-result.png)
+`pytest` đạt 44/44 ca và Chromium đạt 5/5 ca, gồm kéo thả, mô phỏng chọn ảnh từ camera, hủy, thử lại, ảnh kết quả, khung chữ và sao chép. Lượt HTTPS xác nhận trình duyệt có secure context và trường camera có `capture="environment"`. Camera trên điện thoại thật, Chrome Android và Safari iPhone vẫn cần xác nhận trên thiết bị bảo vệ. [Hình 4. Màn hình tải ảnh](../../data/sprint6/screenshots/desktop-upload.png) · [Hình 5. Kết quả desktop](../../data/sprint6/screenshots/desktop-result.png) · [Hình 6. Kết quả mobile](../../data/sprint6/screenshots/mobile-result.png)
 
 | Phiếu chấm | Minh chứng |
 | --- | --- |
@@ -148,7 +174,7 @@ Mỗi lượt đo gồm năm lần đọc ảnh mẫu công khai với preview b
 | 2.1–2.5 | Bảng 1, benchmark nhãn, đối chứng quét lại và các ảnh suy giảm. |
 | 3.1–3.5 | Cấu hình tái lập, số liệu chạy, kịch bản demo và giới hạn. |
 
-Mỗi nội dung cần một người phụ trách vấn đáp. Trần ba thành viên cộng lại là 300 trong khi phiếu có 330 điểm, nên cần giảng viên xác nhận cách tính phần 30 điểm chênh lệch. Cũng cần xác nhận yêu cầu huấn luyện và vai trò bắt buộc của ICDAR trong chấm học phần.
+Mỗi nội dung cần một người phụ trách vấn đáp. Trần ba thành viên cộng lại là 300 trong khi phiếu có 330 điểm, nên cần giảng viên xác nhận cách tính phần 30 điểm chênh lệch. Đề cuối kỳ yêu cầu minh chứng huấn luyện khi dùng Deep Learning. ICDAR 2015 là bộ đối chứng do dự án chọn.
 
 ## Tài liệu tham khảo
 

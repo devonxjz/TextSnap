@@ -12,7 +12,7 @@ from app.ocr.detection import merge_detections, rescan_regions
 from app.ocr.line_cleanup import (
     clean_dark_text, prepare_dark_line, restore_ai_in_repeated_headings, restore_word_spacing,
 )
-from app.ocr.preprocess import preprocess_for_detection, sharpen_for_ocr
+from app.ocr.preprocess import preprocess_for_detection
 from app.ocr.types import OcrLine, OcrResult, OcrTimings, Polygon, RescanMode
 from app.ocr.ui_layout import UiLayout, find_ui_layout, is_ui_icon, ui_blocks
 from app.ocr.ui_text import clean_ui_text, prepare_ui_crops
@@ -20,6 +20,11 @@ from app.ocr.ui_text import clean_ui_text, prepare_ui_crops
 DEFAULT_CPU_THREADS = 2
 DEFAULT_DETECTOR_MAX_SIDE = 960
 DEFAULT_RESCAN: RescanMode = "off"
+# shortcut: warning thresholds fitted on synthetic pages, refit on labeled phone photos.
+BLUR_SHARPNESS = 0.0025  # Laplacian variance over squared contrast of a text crop; below it lines read wrong.
+GLARE_LEVEL = 250
+GLARE_SHARE = (0.02, 0.5)  # Clipped-white share of a highlight; the paper itself is below or above this band.
+CONTRAST_FLOOR = 128  # Crops narrower than this are stretched before recognition; dim pages read wrong otherwise.
 
 
 def run_ocr(
@@ -41,7 +46,7 @@ def run_ocr(
     polygons = [_to_source(polygon, working.size, source.size) for polygon in detected]
     regions = rescan_regions(working, source.size, detected) if rescan != "off" else ()
     if regions:
-        extra = _detect_tiles(source, regions, detect, detector_max_side, rescan)
+        extra = _detect_tiles(source, regions, detect, detector_max_side)
         polygons = merge_detections(polygons, extra)
     rescanned = perf_counter() if regions else detected_at
     polygons.sort(key=lambda polygon: (sum(y for _, y in polygon), min(x for x, _ in polygon)))
@@ -59,6 +64,7 @@ def run_ocr(
             if preprocessing.method == "invert":
                 dark_lines = [prepare_dark_line(crop) for crop in crops]
                 crops = [crop for crop, _ in dark_lines]
+            crops = [_stretch_contrast(crop) for crop in crops]
     cropped = perf_counter()
     recognized_texts = recognize(crops) if crops else ()
     if layout is None and not dark_lines:
@@ -77,7 +83,7 @@ def run_ocr(
     lines = tuple(
         OcrLine(normalize("NFC", text), polygon)
         for polygon, text in zip(polygons, texts, strict=True)
-        if text is not None
+        if text is not None and text.strip()
     )
     if layout is None:
         page_text = "\n".join(line.text for line in lines)
@@ -86,6 +92,12 @@ def run_ocr(
         lines = tuple(line for block in blocks for line in block)
         page_text = "\n\n".join("\n".join(line.text for line in block) for block in blocks)
     warnings = () if lines else ("no_text_detected",)
+    if _is_blurred(crops or [working]):
+        warnings += ("image_blurred",)
+    if _has_glare(input_histogram):
+        warnings += ("glare_detected",)
+    if _runs_sideways(polygons):
+        warnings += ("page_rotated",)
     finished = perf_counter()
     return OcrResult(
         text=page_text,
@@ -105,6 +117,39 @@ def run_ocr(
         detector_image=working,
         input_histogram=input_histogram,
     )
+
+
+def _stretch_contrast(crop: Image.Image) -> Image.Image:
+    levels = np.asarray(crop.convert("L"), dtype=np.float32)
+    low, high = np.percentile(levels, (1, 99))
+    if not 8 <= high - low < CONTRAST_FLOOR:
+        return crop
+    return Image.fromarray(np.rint((levels - low) * 255 / (high - low)).clip(0, 255).astype(np.uint8)).convert("RGB")
+
+
+def _sharpness(region: Image.Image) -> float | None:
+    gray = np.asarray(region.convert("L"), dtype=np.float32)
+    contrast = np.percentile(gray, 95) - np.percentile(gray, 5)
+    return cv2.Laplacian(gray, cv2.CV_32F).var() / contrast**2 if contrast > 1 else None
+
+
+def _is_blurred(regions: Sequence[Image.Image]) -> bool:
+    scores = [score for score in map(_sharpness, regions) if score is not None]
+    return bool(scores) and max(scores) < BLUR_SHARPNESS
+
+
+def _has_glare(histogram: Sequence[int]) -> bool:
+    share = sum(histogram[GLARE_LEVEL:]) / sum(histogram)
+    return GLARE_SHARE[0] <= share <= GLARE_SHARE[1]
+
+
+def _runs_sideways(polygons: Sequence[Polygon]) -> bool:
+    # Text lines are wider than tall; a page turned 90° makes most boxes taller than wide.
+    tall = 0
+    for polygon in polygons:
+        xs, ys = zip(*polygon, strict=True)
+        tall += max(ys) - min(ys) > max(xs) - min(xs)
+    return 2 * tall > len(polygons)
 
 
 def _to_source(
@@ -128,14 +173,11 @@ def _detect_tiles(
     regions: Sequence[tuple[int, int, int, int]],
     detect: Callable[[Image.Image], Sequence[Polygon]],
     max_side: int,
-    mode: RescanMode,
 ) -> list[Polygon]:
     found = []
     for left, top, right, bottom in regions:
         tile = source.crop((left, top, right, bottom))
         working, _, _ = preprocess_for_detection(tile, max_side)
-        if mode == "sharpen":
-            working = sharpen_for_ocr(working)
         width, height = working.size
         for polygon in detect(working):
             if any(

@@ -5,7 +5,7 @@ from PIL import Image
 
 Point: TypeAlias = tuple[float, float]
 Polygon: TypeAlias = tuple[Point, Point, Point, Point]
-RescanMode: TypeAlias = Literal["off", "on", "sharpen"]
+RescanMode: TypeAlias = Literal["off", "on"]
 
 
 @dataclass(frozen=True, slots=True)

@@ -35,6 +35,10 @@ def decode_image(
                 raise ImageDecodeError("image_too_many_pixels", "Image exceeds the pixel limit.")
 
             ImageOps.exif_transpose(image, in_place=True)
+            if "transparency" in image.info or "A" in image.getbands():
+                # Dropping alpha keeps the stored black of a transparent page and hides black text.
+                rgba = image.convert("RGBA")
+                image = Image.alpha_composite(Image.new("RGBA", rgba.size, "white"), rgba)
             return image if image.mode == "RGB" else image.convert("RGB")
     except Image.DecompressionBombError as error:
         raise ImageDecodeError("image_too_many_pixels", "Image exceeds the pixel limit.") from error

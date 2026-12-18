@@ -1,7 +1,12 @@
-from PIL import Image, ImageDraw
+import pytest
+from PIL import Image, ImageDraw, ImageFilter
 
 from app.ocr.pipeline import run_ocr
 from app.ocr.ui_text import clean_ui_text
+
+
+def _read_hello(crops):
+    return ["Hello"] * len(crops)
 
 
 def test_source_polygons_and_text_stay_linked_in_reading_order_after_resize():
@@ -304,3 +309,77 @@ def test_blank_page_returns_success_without_calling_recognizer():
 
     assert (result.text, result.lines, result.warnings) == ("", (), ("no_text_detected",))
     assert result.timings_ms.recognition == 0
+
+
+def test_lines_that_read_as_blank_text_warn_like_a_blank_page():
+    source = Image.new("RGB", (60, 30), "white")
+
+    result = run_ocr(
+        source, lambda image: (((2, 3), (20, 3), (20, 12), (2, 12)),), lambda crops: [" "] * len(crops),
+    )
+
+    assert (result.text, result.lines, result.warnings) == ("", (), ("no_text_detected",))
+
+
+@pytest.mark.parametrize(
+    ("paper", "ink", "blur", "warnings"),
+    [
+        ((255, 255, 255), (0, 0, 0), 0, ()),
+        ((84, 84, 84), (32, 32, 32), 0, ()),
+        ((255, 255, 255), (0, 0, 0), 5, ("image_blurred",)),
+    ],
+)
+def test_warns_to_reshoot_only_when_every_text_crop_is_too_soft(paper, ink, blur, warnings):
+    page = Image.new("RGB", (200, 60), paper)
+    draw = ImageDraw.Draw(page)
+    for x in range(40, 160, 12):
+        draw.rectangle((x, 20, x + 7, 45), fill=ink)
+    if blur:
+        page = page.filter(ImageFilter.GaussianBlur(blur))
+
+    result = run_ocr(page, lambda image: (((30, 10), (170, 10), (170, 55), (30, 55)),), _read_hello)
+
+    assert result.text == "Hello"
+    assert result.warnings == warnings
+
+
+def test_warns_about_glare_when_a_share_of_the_paper_is_clipped_white():
+    page = Image.new("RGB", (100, 60), (215, 215, 215))
+    page.paste("white", (0, 0, 40, 60))
+
+    result = run_ocr(page, lambda image: (((50, 10), (95, 10), (95, 50), (50, 50)),), _read_hello)
+
+    assert result.warnings == ("glare_detected",)
+
+
+def test_does_not_call_a_plain_white_page_glare():
+    source = Image.new("RGB", (60, 30), "white")
+
+    result = run_ocr(source, lambda image: (((2, 3), (20, 3), (20, 12), (2, 12)),), _read_hello)
+
+    assert result.warnings == ()
+
+
+def test_warns_to_turn_the_image_when_the_detected_lines_run_sideways():
+    source = Image.new("RGB", (60, 100), "white")
+    sideways = (((20, 10), (40, 10), (40, 80), (20, 80)),)
+
+    result = run_ocr(source, lambda image: sideways, lambda crops: ["1"] * len(crops))
+
+    assert result.warnings == ("page_rotated",)
+
+
+def test_dim_text_crops_are_stretched_before_recognition_but_full_contrast_crops_are_kept():
+    dim = Image.new("RGB", (80, 40), (84, 84, 84))
+    dim.paste((32, 32, 32), (20, 10, 30, 30))
+    clean = Image.new("RGB", (80, 40), "white")
+    clean.paste("black", (20, 10, 30, 30))
+    box = (((10, 5), (70, 5), (70, 35), (10, 35)),)
+    seen = []
+
+    for image in (dim, clean):
+        run_ocr(image, lambda _: box, lambda crops: seen.extend(crops) or ["A"] * len(crops))
+
+    for crop in seen:
+        # The warp adds two pixels of padding, so source (25, 20) lands at (17, 17) in the crop.
+        assert (crop.getpixel((17, 17)), crop.getpixel((3, 3))) == ((0, 0, 0), (255, 255, 255))

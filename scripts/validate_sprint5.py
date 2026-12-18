@@ -25,7 +25,7 @@ from scripts.benchmark_ocr import PageScore, Sample, _latency, _quality, load_sa
 DEVELOPMENT_PAGES = {"01.png", "04.png", "07.png"}
 HELD_OUT_PAGES = {"02.png", "05.png", "08.png", "10.png"}
 CONFIGURATIONS: tuple[tuple[int, RescanMode], ...] = (
-    (960, "off"), (1280, "off"), (1600, "off"), (960, "on"), (960, "sharpen"),
+    (960, "off"), (1280, "off"), (1600, "off"), (960, "on"),
 )
 
 
@@ -108,6 +108,16 @@ def _offset(box: Polygon, left: int, top: int) -> Polygon:
     return first, second, third, fourth
 
 
+def _turn(box: Polygon, angle: int, size: tuple[int, int]) -> Polygon:
+    """Map a label polygon the way Image.rotate(angle, expand=True) turns its pixels."""
+    width, height = size
+    if angle == 90:
+        return tuple((y, width - 1 - x) for x, y in box)
+    if angle == 180:
+        return tuple((width - 1 - x, height - 1 - y) for x, y in box)
+    return tuple((height - 1 - y, x) for x, y in box)
+
+
 def _score_reference_crops(
     image: Image.Image, sample: Sample, recognize: Callable[[Sequence[Image.Image]], Sequence[str]],
 ) -> PageScore:
@@ -125,13 +135,20 @@ def _write_examples(samples: Sequence[Sample], directory: Path) -> None:
     missing = source.copy()
     cropped_at = max(0, int(min(y for _, y in page.polygons[-2])) - 2)
     missing.paste("white", (0, cropped_at, source.width, source.height))
-    examples = (
+    examples = [
         ("small-dark-blur.png", hard, hard_sample),
         ("severe-blur.png", source.filter(ImageFilter.GaussianBlur(12)), replace(page, condition="severe_blur")),
         ("glare.png", glare, replace(page, condition="simulated_glare")),
+        ("glare-soft.png", _soft_glare(source), replace(page, condition="soft_glare")),
         ("missing.png", missing, replace(page, condition="occluded_page")),
         ("blank.png", Image.new("RGB", source.size, "white"), Sample(Path("blank.png"), condition="blank")),
-    )
+    ]
+    examples += [
+        (f"rotated-{angle}.png", source.rotate(angle, expand=True),
+         replace(page, condition=f"rotated_{angle}", polygons=tuple(
+             _turn(box, angle, source.size) for box in page.polygons)))
+        for angle in (90, 180, 270)
+    ]
     directory.mkdir(parents=True)
     for name, image, _ in examples:
         image.save(directory / name)
@@ -140,6 +157,14 @@ def _write_examples(samples: Sequence[Sample], directory: Path) -> None:
                if sample.image.name in HELD_OUT_PAGES]
     for name, rows in (("failure_cases.json", cases), ("heldout.json", heldout)):
         (directory / name).write_text(json.dumps(rows, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _soft_glare(image: Image.Image, center=(400, 300), radius=420) -> Image.Image:
+    """Grey paper with a clipped highlight, closer to a lamp reflection than a flat white block."""
+    paper = np.asarray(Image.eval(image.convert("L"), lambda level: int(level * 0.84) + 1)).astype(np.float32)
+    y, x = np.mgrid[:paper.shape[0], :paper.shape[1]]
+    falloff = np.clip(1 - np.hypot(x - center[0], y - center[1]) / radius, 0, 1) ** 1.5
+    return Image.fromarray(np.clip(paper + 255 * falloff, 0, 255).astype(np.uint8)).convert("RGB")
 
 
 def _run_recognition_study(samples: Sequence[Sample]) -> None:

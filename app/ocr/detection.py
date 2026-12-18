@@ -1,4 +1,5 @@
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from math import dist
 from pathlib import Path
 
@@ -9,10 +10,23 @@ from PIL import Image
 from app.ocr.types import Polygon
 
 
+@dataclass(frozen=True, slots=True)
+class ScoredBox:
+    polygon: Polygon
+    score: float
+
+
 def load_detector(
     model_dir: Path, *, cpu_threads: int
 ) -> Callable[[Image.Image], Sequence[Polygon]]:
     """Load a CPU detector that returns quadrilaterals in the input image space."""
+    detect = load_scored_detector(model_dir, cpu_threads=cpu_threads)
+    return lambda image: [box.polygon for box in detect(image)]
+
+
+def load_scored_detector(
+    model_dir: Path, *, cpu_threads: int
+) -> Callable[[Image.Image], Sequence[ScoredBox]]:
     for name in ("inference.json", "inference.pdiparams", "inference.yml"):
         if not (model_dir / name).is_file():
             raise FileNotFoundError(model_dir / name)
@@ -26,18 +40,39 @@ def load_detector(
         engine_config={"device_type": "cpu", "cpu_threads": cpu_threads, "run_mode": "mkldnn"},
     )
 
-    def detect(image: Image.Image) -> list[Polygon]:
+    def detect(image: Image.Image) -> list[ScoredBox]:
         bgr = cv2.cvtColor(np.asarray(image), cv2.COLOR_RGB2BGR)
         result = detector.predict(bgr, limit_side_len=max(image.size), limit_type="max")[0]
         polygons = []
-        for quad in result["dt_polys"]:
+        for quad, score in zip(result["dt_polys"], result["dt_scores"], strict=True):
             top_left, top_right, bottom_right, bottom_left = (
                 (float(x), float(y)) for x, y in quad
             )
-            polygons.append((top_left, top_right, bottom_right, bottom_left))
+            polygons.append(ScoredBox((top_left, top_right, bottom_right, bottom_left), float(score)))
         return polygons
 
     return detect
+
+
+def detect_with_morphology(image: Image.Image) -> list[ScoredBox]:
+    """Group nearby ink strokes into text candidates with horizontal closing."""
+    gray = np.asarray(image.convert("L"))
+    _, ink = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY_INV | cv2.THRESH_OTSU)
+    if cv2.countNonZero(ink) > ink.size / 2:
+        ink = cv2.bitwise_not(ink)
+    kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (max(3, round(image.width / 110) | 1), 1))
+    joined = cv2.morphologyEx(ink, cv2.MORPH_CLOSE, kernel)
+    _, _, components, _ = cv2.connectedComponentsWithStats(joined)
+    boxes = []
+    for x, y, width, height, _ in components[1:]:
+        if height < 4 or width < max(8, height * 1.5) or height > image.height / 5:
+            continue
+        right, bottom = x + width - 1, y + height - 1
+        polygon = ((float(x), float(y)), (float(right), float(y)),
+                   (float(right), float(bottom)), (float(x), float(bottom)))
+        density = cv2.countNonZero(ink[y:y + height, x:x + width]) / (width * height)
+        boxes.append(ScoredBox(polygon, density))
+    return boxes
 
 
 def rescan_regions(

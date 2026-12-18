@@ -1,0 +1,133 @@
+{
+  "dataset": "nrl-ai/vn-ocr-documents-eval",
+  "config": "real",
+  "split": "test",
+  "revision": "36f3060fd7628937c77c1b1e2a95892f24f562e0",
+  "pages": [
+    {
+      "id": "real_qd_729_ttg",
+      "source": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/4/729-ttg.signed.pdf",
+      "sha256": "71634fcadb7e46d8a61ef0d42a53d34035111a46d449b085d75bdba6df3a8ca5",
+      "width": 1670,
+      "height": 2356,
+      "row": 0,
+      "edits": 318,
+      "reference_characters": 1608
+    },
+    {
+      "id": "real_cv_3722_metro",
+      "source": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/4/3722-cn.signed.pdf",
+      "sha256": "babf97d7d2038c87e470dbb05b3b314babe58bea122289fcea476111a61b2416",
+      "width": 1670,
+      "height": 2356,
+      "row": 1,
+      "edits": 319,
+      "reference_characters": 1485
+    },
+    {
+      "id": "real_nq_115_ba_vi",
+      "source": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/4/115-nqcp.signed.pdf",
+      "sha256": "9152035e1ff9503e63a56ce60f3261135fa34cb18e1f38a64ad1bd9b5cc9f480",
+      "width": 1670,
+      "height": 2431,
+      "row": 2,
+      "edits": 202,
+      "reference_characters": 1861
+    },
+    {
+      "id": "real_qd_707_ttg",
+      "source": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/4/707-ttg.signed.pdf",
+      "sha256": "9dbc8e7749a00587f6dfa7f027afff63c19fb40345d6e8697beac16786c5a67d",
+      "width": 1673,
+      "height": 2356,
+      "row": 3,
+      "edits": 92,
+      "reference_characters": 1285
+    },
+    {
+      "id": "real_tt_21_bct_fuel",
+      "source": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/4/21-bct.signed.pdf",
+      "sha256": "2fea6eb86e6ede1b9eb0440a77b539c9dab0b45671da61c62c35c48f1f29cf28",
+      "width": 1667,
+      "height": 2425,
+      "row": 4,
+      "edits": 133,
+      "reference_characters": 1661
+    },
+    {
+      "id": "real_hanoi_qd_2280_water",
+      "source": "https://datafiles.hanoi.gov.vn/gov-hni/6244/VanBan/2026/4/29/QD-2280-2026.pdf",
+      "sha256": "a7eaf94ac16fdf153e9f31a8d596531a3a45bbc577f630b5671b91010c8f3497",
+      "width": 1654,
+      "height": 2339,
+      "row": 5,
+      "edits": 251,
+      "reference_characters": 1694
+    },
+    {
+      "id": "real_hanoi_tb_453_flag",
+      "source": "https://datafiles.hanoi.gov.vn/gov-hni/6235/VanBan/2026/4/29/TB-453-2026.pdf",
+      "sha256": "8cf463c5b8e38d7650c96502e696b77efa0ef808b63ba522f1b7964a928a8394",
+      "width": 1700,
+      "height": 2200,
+      "row": 6,
+      "edits": 230,
+      "reference_characters": 1112
+    },
+    {
+      "id": "real_hanoi_kh_173_festival",
+      "source": "https://datafiles.hanoi.gov.vn/gov-hni/6249/VanBan/2026/4/28/KH-173-2026.pdf",
+      "sha256": "535215f080f9ed94bfd5655f4a2ef5a93a82f171185eab23d533237b9214f7a9",
+      "width": 1654,
+      "height": 2339,
+      "row": 7,
+      "edits": 259,
+      "reference_characters": 2483
+    },
+    {
+      "id": "real_tt_37_bca_vehicle",
+      "source": "https://datafiles.chinhphu.vn/cpp/files/vbpq/2026/4/37-bca.pdf",
+      "sha256": "61aa85a60b939f2fdd1312ddf50ab178089d01e1a6b277bc26a32ee979e833e7",
+      "width": 1403,
+      "height": 1989,
+      "row": 8,
+      "edits": 185,
+      "reference_characters": 1949
+    }
+  ],
+  "cer": 0.1313912009512485,
+  "timings_ms": {
+    "assembly": {
+      "p50": 44.605245002458105,
+      "p95": 76.54678900144063
+    },
+    "cropping": {
+      "p50": 59.765235000668326,
+      "p95": 114.80123000001186
+    },
+    "decode": {
+      "p50": 17.358404998958576,
+      "p95": 63.96337499973015
+    },
+    "detection": {
+      "p50": 428.8106370004243,
+      "p95": 642.0368429971859
+    },
+    "load": {
+      "p50": 0.17924400162883103,
+      "p95": 0.4931289986416232
+    },
+    "preprocessing": {
+      "p50": 34.83290000076522,
+      "p95": 59.42598700130475
+    },
+    "recognition": {
+      "p50": 12057.121633999486,
+      "p95": 13550.228026000696
+    },
+    "total": {
+      "p50": 12825.584137000988,
+      "p95": 14115.114538002672
+    }
+  }
+}
