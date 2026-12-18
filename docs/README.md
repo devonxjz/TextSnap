@@ -21,4 +21,4 @@
 | [plan/](plan/) | **Lưu trữ**: đặc tả ban đầu, kế hoạch sprint, nhật ký đo Sprint 1 và Sprint 5–6 |
 | [agents/AGENTS.md](agents/AGENTS.md) | Hướng dẫn cho AI coding agent làm việc trong repo |
 
-Ảnh trong `images/steps/` được tạo từ ảnh mẫu của app bằng các hàm trong `app/ocr/preprocess.py`. Ảnh trong `images/results/` lấy từ báo cáo nộp môn.
+Ảnh trong `images/steps/` và ba sơ đồ `diagrams/pipeline-ocr.png`, `data-flow.png`, `sequence-ocr.png` được tạo bằng `python -m scripts.make_doc_figures docs/images`: script chạy pipeline thật trên ảnh mẫu của app, cần trọng số trong `weights/`. Ảnh trong `images/results/` lấy từ báo cáo nộp môn. Ảnh giao diện trong `images/ui/` là ảnh chụp từ bài kiểm thử Playwright.

@@ -19,7 +19,7 @@ py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements-win.txt
 ```
 
-`requirements.txt` ghim wheel PyTorch CPU cho **Linux** x86-64, nên trên Windows cần cài `torch` và `torchvision` cùng phiên bản từ chỉ mục CPU của PyTorch trước, rồi cài phần còn lại. Luồng cài này chưa được chạy kiểm tra trên Windows; số đo trong docs lấy trên Linux.
+`requirements.txt` ghim wheel PyTorch CPU cho **Linux** x86-64, nên trên Windows cần cài `torch` và `torchvision` cùng phiên bản từ chỉ mục CPU của PyTorch trước, rồi cài phần còn lại. Đã kiểm tra trên Windows 11 với Python 3.12: cài thành công, `pytest` đạt 63 ca (3 ca bỏ qua do thiếu dữ liệu benchmark) và app đọc đúng ảnh mẫu. Các số đo hiệu năng trong docs lấy trên Linux.
 
 **Linux / macOS**
 

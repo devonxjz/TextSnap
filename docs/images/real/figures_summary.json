@@ -1,0 +1,63 @@
+{
+  "sample": {
+    "method": "original",
+    "lines": [
+      "Phiếu giao nhận",
+      "Delivery note",
+      "Người nhận / Recipient",
+      "Nguyễn Văn An",
+      "Ghi chú / Notes",
+      "Giao tại sảnh A"
+    ],
+    "warnings": [],
+    "timings_ms": {
+      "preprocessing": 19.87739998730831,
+      "detection": 260.98150000325404,
+      "cropping": 16.957399988314137,
+      "recognition": 713.4627000195906,
+      "assembly": 7.068599981721491,
+      "total": 1018.3475999801885
+    },
+    "source_size": [
+      1374,
+      1145
+    ],
+    "working_size": [
+      960,
+      800
+    ]
+  },
+  "dark": {
+    "method": "log",
+    "lines": [
+      "Phiếu",
+      "giao nhận",
+      "Delivery note",
+      "Người nhận / Recipient",
+      "1",
+      "Nguyễn Văn An",
+      "Ghi chú / Notes",
+      "Giao tại sảnh A"
+    ]
+  },
+  "shadow": {
+    "method": "retinex",
+    "lines": [
+      "Phiếu giao nhận",
+      "Delivery note",
+      "Người nhận / Recipient",
+      "Nguyễn Văn An",
+      "Ghi chú / Notes",
+      "Giao tại sảnh A"
+    ]
+  },
+  "invert": {
+    "method": "invert",
+    "lines": [
+      "Phiếu giao nhận / Delivery note",
+      "Người nhận: Nguyễn Văn An",
+      "Ghi chú: Giao tại sảnh A"
+    ]
+  },
+  "morphology_boxes": 22
+}

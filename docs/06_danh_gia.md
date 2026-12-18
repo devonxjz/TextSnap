@@ -53,7 +53,7 @@ Trên trang tổng hợp: CER 0% với trang Việt, 2,17% với trang Anh, 1,35
 | **PP-OCRv5 Mobile Det** | ICDAR 2015 | 46,63% | 25,95% | 33,34% | **16,40%** | **6,30%** | 336 |
 | Otsu + đóng hình thái | ICDAR 2015 | 0,94% | 7,99% | 1,68% | 0,074% | 0,022% | 5 |
 
-Phương pháp cổ điển nhanh hơn khoảng 55 lần nhưng không dùng được: phép đóng nối ký tự trong từ chứ không nối được cả dòng, dấu tiếng Việt và nhiễu nền tạo rất nhiều khung giả (17.734 khung trên ICDAR so với 2.077 từ thật). Xem [Hình 1.4](01_tien_xu_ly_anh.md#đối-chứng-cổ-điển-otsu-và-đóng-hình-thái).
+Phương pháp cổ điển nhanh hơn khoảng 55 lần nhưng không dùng được: phép đóng nối ký tự trong từ chứ không nối được cả dòng, dấu tiếng Việt và nhiễu nền tạo rất nhiều khung giả (17.734 khung trên ICDAR so với 2.077 từ thật). Xem [Hình 1.6](01_tien_xu_ly_anh.md#đối-chứng-cổ-điển-otsu-và-đóng-hình-thái).
 
 So sánh checkpoint nhận dạng (gốc và fine-tune) nằm ở [§5.3](05_mo_hinh_va_huan_luyen.md#53-fine-tune-vietocr-trên-sroie).
 
