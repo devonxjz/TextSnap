@@ -1,5 +1,7 @@
 # TextSnap · Sprint 5 và 6
 
+> **Tài liệu lưu trữ.** Đây là bản kế hoạch và nhật ký trong quá trình làm. Phần mô tả hệ thống hiện tại nằm ở [docs/](../README.md). Một số mục ở đây là dự định chưa triển khai, ví dụ chỉnh phối cảnh và Sprint 7–9.
+
 [Tiêu chí sprint](SPRINTS.md#sprint-5--tối-ưu-cpu-và-chốt-cấu-hình) · [Yêu cầu chấm điểm](SPEC.md#9-đối-chiếu-phiếu-chấm)
 
 ## 1. Phương pháp và cấu hình CPU
@@ -166,7 +168,7 @@ Chương trình đo trình duyệt ghi từ lúc gửi `POST /ocr` đến khi v�
 
 Mỗi lượt đo gồm năm lần đọc ảnh mẫu công khai với preview bật và một lượt làm nóng. Localhost dùng loopback trên cổng 8014. HTTPS đi qua Cloudflare Quick Tunnel `cloudflared` 2026.12.0 bằng QUIC, qua mạng của cùng laptop. Bản ghi DNS công khai được xác minh trước khi đo và trình duyệt giữ kiểm tra TLS. Tunnel đã đóng sau lượt đo.
 
-`pytest` đạt 44/44 ca và Chromium đạt 5/5 ca, gồm kéo thả, mô phỏng chọn ảnh từ camera, hủy, thử lại, ảnh kết quả, khung chữ và sao chép. Lượt HTTPS xác nhận trình duyệt có secure context và trường camera có `capture="environment"`. Camera trên điện thoại thật, Chrome Android và Safari iPhone vẫn cần xác nhận trên thiết bị bảo vệ. [Hình 4. Màn hình tải ảnh](../../data/sprint6/screenshots/desktop-upload.png) · [Hình 5. Kết quả desktop](../../data/sprint6/screenshots/desktop-result.png) · [Hình 6. Kết quả mobile](../../data/sprint6/screenshots/mobile-result.png)
+`pytest` đạt 44/44 ca và Chromium đạt 5/5 ca, gồm kéo thả, mô phỏng chọn ảnh từ camera, hủy, thử lại, ảnh kết quả, khung chữ và sao chép. Lượt HTTPS xác nhận trình duyệt có secure context và trường camera có `capture="environment"`. Camera trên điện thoại thật, Chrome Android và Safari iPhone vẫn cần xác nhận trên thiết bị bảo vệ. [Hình 4. Màn hình tải ảnh](../images/ui/desktop-upload.png) · [Hình 5. Kết quả desktop](../images/ui/desktop-result.png) · [Hình 6. Kết quả mobile](../images/ui/mobile-result.png)
 
 | Phiếu chấm | Minh chứng |
 | --- | --- |
