@@ -20,88 +20,121 @@
   <img src="https://img.shields.io/badge/Cloudflare-F38020?logo=cloudflare&amp;logoColor=111827" alt="Cloudflare">
 </p>
 
+
+## Mục lục
+
+- [Tổng quan](#tổng-quan)
+- [Kết quả chính](#kết-quả-chính)
+- [Bắt đầu nhanh](#bắt-đầu-nhanh)
+- [Kiến trúc](#kiến-trúc)
+- [Công nghệ](#công-nghệ)
+- [Cấu trúc thư mục](#cấu-trúc-thư-mục)
+- [Kiểm thử](#kiểm-thử)
+- [Tài liệu](#tài-liệu)
+
 ## Tổng quan
 
-TextSnap được thiết kế để chụp ảnh bằng điện thoại hoặc tải JPG/PNG từ máy tính, rồi trích xuất chữ in **tiếng Việt, tiếng Anh và song ngữ**. Bản đầu tập trung vào tài liệu một trang, một cột. Giao diện cho xem ảnh gốc, ảnh sau xử lý, các khung chữ và văn bản có thể sao chép. [Mẫu trên máy tính](data/sprint6/screenshots/desktop-result.png) · [Mẫu trên điện thoại](data/sprint6/screenshots/mobile-result.png)
+TextSnap nhận ảnh chụp bằng điện thoại hoặc ảnh JPG/PNG từ máy tính, rồi trích xuất chữ in **tiếng Việt, tiếng Anh và song ngữ**. Phạm vi là tài liệu một trang, một cột, chạy hoàn toàn trên CPU.
 
-Hiện dự án có giao diện chụp hoặc chọn ảnh, pipeline OCR CPU, benchmark và API `POST /ocr`.
-
-[Hồ sơ nộp đồ án](docs/submission/README.md) có báo cáo Word/PDF, kết quả đánh giá trên ảnh thật và hướng dẫn tái lập fine-tune, đối chứng hình thái và phép đo AP.
-
-## Chạy và kiểm thử cục bộ
-
-Chạy các lệnh từ thư mục gốc dự án. Với máy mới, tạo `.venv` Python 3.12 và cài phụ thuộc CPU. Nếu đã có `.venv`, chạy lệnh cài để đồng bộ phụ thuộc.
-
-```bash
-uv venv --python 3.12 .venv
-uv pip install --python .venv/bin/python -r requirment.txt
-```
-
-Các ca tích hợp và API chạy thật cần hai checkpoint trong `weights/`. Nếu chưa có thư mục ảnh mẫu `data/sprint1_baseline/`, tạo theo [hướng dẫn chuẩn bị ảnh và trọng số](docs/overview/SPRINT1_BASELINE.md).
-
-### Chạy test tự động
-
-```bash
-# Toàn bộ test, gồm tích hợp với checkpoint thật khi có đủ dữ liệu cục bộ
-.venv/bin/python -m pytest -q
-
-# Chỉ test API upload, giới hạn byte/pixel, hợp đồng JSON và hàng chờ
-.venv/bin/python -m pytest -q tests/test_api.py
-```
-
-### Thử API với ảnh thật
-
-Khởi động Uvicorn ở terminal thứ nhất và chờ dòng `Application startup complete`.
-
-```bash
-.venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
-```
-
-Mở [http://127.0.0.1:8000](http://127.0.0.1:8000) rồi chọn hoặc kéo thả ảnh JPG/PNG, hoặc bấm **Dùng ảnh mẫu**. Trên điện thoại, bấm **Chụp ảnh** để dùng camera sau khi trình duyệt hỗ trợ. Xem trước rồi bấm **Đọc chữ** để gửi ảnh. **Ảnh gốc** có khung chữ. **Ảnh đã xử lý** hiển thị ảnh đưa vào bước phát hiện chữ và cho biết phương pháp đã dùng. Hai histogram mức xám bên dưới dùng chung thang logarit để so sánh trước và sau tăng cường. Trên điện thoại, mở tab **Ảnh** để xem phần này.
-
-Ở terminal thứ hai, gửi ảnh mẫu hoặc thay đường dẫn bằng ảnh JPG/PNG của bạn.
-
-```bash
-curl --fail-with-body -sS -F 'file=@data/sprint1_baseline/01.png' http://127.0.0.1:8000/ocr
-```
-
-Ảnh hợp lệ trả HTTP 200 và JSON gồm văn bản, đa giác từng dòng, kích thước ảnh và thời gian xử lý. Thêm `-F 'preview=true'` để lấy ảnh đã xử lý và hai histogram. Có thể thử upload từ trình duyệt tại [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs). [Hợp đồng JSON và mã lỗi](docs/overview/SPEC.md#hợp-đồng-đầu-vào-và-đầu-ra)
-
-Để kiểm thử giao diện khi đã có Playwright và Chromium, giữ Uvicorn chạy rồi dùng `node --test tests/test_web.mjs`. Có thể đặt `PLAYWRIGHT_MODULE` trỏ đến bản Playwright có sẵn và `TEXTSNAP_TEST_URL` nếu dùng cổng khác.
-
-Xem cấu hình CPU, lệnh benchmark cho từng bộ dữ liệu và kịch bản trình diễn trong [báo cáo Sprint 5–6](docs/overview/SPRINT5_6_REPORT.md).
-
-
-
-## Kiến trúc hệ thống
-
-![Sơ đồ kiến trúc TextSnap với Cloudflare Quick Tunnel, FastAPI, pipeline OCR trên CPU, trọng số cục bộ và benchmark ngoại tuyến](docs/diagrams/textsnap-system-design.png)
-
-Cloudflare Quick Tunnel cấp link HTTPS cho buổi demo. FastAPI phục vụ cả giao diện và API. OpenCV và hai model chạy trên CPU laptop. [Chỉnh sửa sơ đồ trong Excalidraw](docs/diagrams/textsnap-system-design.excalidraw) · [Chi tiết kiến trúc và cách demo](docs/overview/ARCHITECTURE.md#7-kiến-trúc-triển-khai-demo)
-
-## Sơ đồ tuần tự
-
-Dữ liệu và đánh giá
-
-| Bộ dữ liệu | Nội dung đánh giá |
+| Ảnh gốc có khung chữ, ảnh đã xử lý, histogram và văn bản | Giao diện điện thoại |
 | --- | --- |
-| [ICDAR 2015 · 2.077 ảnh từ cắt sẵn](https://huggingface.co/datasets/MiXaiLL76/ICDAR2015_OCR/viewer/default/test) | Đo lỗi ký tự và tỷ lệ đọc đúng từ của VietOCR. |
-| [ICDAR 2015 · 500 ảnh đầy đủ](https://huggingface.co/datasets/dlxjj/ICDAR2015/tree/main) | Đo phát hiện vùng chữ và đánh giá toàn pipeline theo nhãn ICDAR. |
-| Ảnh tài liệu Việt–Anh do nhóm thu thập | Đo Recall, CER và độ trễ p50/p95 trên CPU cho các nhóm ảnh rõ, tối, nhòe và chữ nhỏ. |
+| ![Kết quả trên desktop](docs/images/ui/desktop-result.png) | ![Kết quả trên điện thoại](docs/images/ui/mobile-result.png) |
 
-## Tài liệu dự án
+- **Tiền xử lý theo histogram.** Tự chọn giữ nguyên, biến đổi logarit (ảnh tối), Single-Scale Retinex qua FFT (ảnh có bóng) hoặc đảo mức xám (nền tối). [Xem từng bước](docs/01_tien_xu_ly_anh.md)
+- **Hai mô hình.** PP-OCRv5 Mobile Det tìm dòng chữ, VietOCR `vgg_seq2seq` đọc từng dòng, có đủ dấu tiếng Việt.
+- **Cảnh báo ảnh khó đọc.** Báo ảnh nhòe, lóa, xoay ngang hoặc không có chữ.
+- **Chụp hoặc chọn ảnh.** Chụp bằng camera điện thoại qua HTTPS, chọn hoặc kéo thả ảnh trên máy tính.
 
-- [Đặc tả](docs/overview/SPEC.md) có yêu cầu, công thức tiền xử lý, link tải trọng số và kế hoạch benchmark.
-- [Kiến trúc ứng dụng](docs/overview/ARCHITECTURE.md) có cấu trúc thư mục, hợp đồng API và luồng camera điện thoại.
-- [Hướng dẫn đóng góp](docs/agents/AGENTS.md) có quy ước mã nguồn và kiểm thử.
+## Kết quả chính
 
-## run command 
-```bash
-python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+| Phép đo | Kết quả |
+| --- | --- |
+| Phát hiện trên hóa đơn SROIE (612 khung) | AP50 **85,43%**, mAP50–95 41,92% |
+| CER trên văn bản hành chính tiếng Việt thật (9 trang) | **13,14%** |
+| CER trên trang tổng hợp Việt/Anh/song ngữ giữ riêng | **1,21%**, F1 dòng 100% |
+| Đối chứng cổ điển Otsu + hình thái trên SROIE | AP50 4,78% |
+| Độ trễ web qua HTTPS, p50 / p95 | 1,9 / 2,2 s trên Intel i7-6500U |
+
+Chi tiết, bảng so sánh và phân tích lỗi: [docs/06_danh_gia.md](docs/06_danh_gia.md). Báo cáo nộp môn: [docs/submission/](docs/submission/README.md).
+
+## Bắt đầu nhanh
+
+Cần **Python 3.12** và hai bộ trọng số đặt trong `weights/` ([hướng dẫn tải](docs/03_cai_dat_va_chay.md#33-tải-trọng-số)). Mở PowerShell tại thư mục gốc:
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cpu
+(Get-Content requirements.txt) -notmatch '^torch' | Set-Content requirements-win.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-win.txt
 ```
 
-## real quick file tunnel
+`requirements.txt` ghim wheel PyTorch cho Linux, nên trên Windows cài `torch` riêng trước. Trên Linux chỉ cần `pip install -r requirements.txt`.
 
-```bash
-cloudflared tunnel --url http://localhost:8000
+| Lệnh | Mục đích |
+| --- | --- |
+| `.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log` | Chạy app, rồi mở http://127.0.0.1:8000 |
+| `cloudflared tunnel --url http://127.0.0.1:8000` | Lấy link HTTPS tạm để mở trên điện thoại |
+| `curl.exe -F "file=@app/web/static/sample.jpg" -F "preview=true" http://127.0.0.1:8000/ocr` | Gọi API trực tiếp |
+
+Trên giao diện: chọn, kéo thả hoặc chụp ảnh, hoặc bấm **Dùng ảnh mẫu**, rồi bấm **Đọc chữ**. Lệnh cho Linux/macOS, biến môi trường và lỗi thường gặp nằm trong [docs/03_cai_dat_va_chay.md](docs/03_cai_dat_va_chay.md).
+
+## Kiến trúc
+
+![Sơ đồ kiến trúc TextSnap](docs/diagrams/textsnap-system-design.png)
+
+Cloudflare Quick Tunnel cấp link HTTPS cho buổi demo. FastAPI phục vụ cả giao diện và API. OpenCV và hai mô hình chạy trên CPU laptop. [Sửa sơ đồ trong Excalidraw](docs/diagrams/textsnap-system-design.excalidraw)
+
+![Sơ đồ tuần tự một yêu cầu OCR](docs/diagrams/sequence-ocr.png)
+
+Chi tiết module và hợp đồng API: [docs/02_kien_truc_va_luong.md](docs/02_kien_truc_va_luong.md).
+
+## Công nghệ
+
+| Thành phần | Công nghệ |
+| --- | --- |
+| Xử lý ảnh | OpenCV, NumPy, Pillow |
+| Phát hiện chữ | PaddleOCR 3.8, PP-OCRv5 Mobile Det, PaddlePaddle 3.2.2 |
+| Nhận dạng chữ | VietOCR `vgg_seq2seq`, PyTorch |
+| Backend | FastAPI, Uvicorn |
+| Frontend | HTML, CSS, JavaScript thuần |
+| Demo từ xa | Cloudflare Quick Tunnel |
+| Kiểm thử | pytest, Playwright |
+
+## Cấu trúc thư mục
+
+```text
+TextSnap/
+├── app/
+│   ├── main.py, api.py, image_io.py   # FastAPI, upload, giải mã ảnh
+│   ├── ocr/                           # tiền xử lý, phát hiện, nhận dạng, pipeline
+│   └── web/                           # giao diện
+├── scripts/                           # benchmark, chuẩn bị dataset, fine-tune
+├── tests/                             # pytest và Playwright
+├── docs/                              # tài liệu, sơ đồ, minh chứng, báo cáo
+├── requirements.txt
+├── weights/                           # trọng số, tải riêng, không có trong Git
+└── data/                              # dữ liệu benchmark cục bộ, không có trong Git
 ```
+
+## Kiểm thử
+
+| Lệnh | Kiểm tra |
+| --- | --- |
+| `.\.venv\Scripts\python.exe -m pytest -q` | Toàn bộ test. Ca tích hợp tự bỏ qua khi thiếu trọng số. |
+| `.\.venv\Scripts\python.exe -m pytest -q tests/test_api.py` | Upload, giới hạn byte/pixel, hợp đồng JSON, hàng chờ |
+| `node --test tests/test_web.mjs` | Giao diện trên Chromium, cần app đang chạy |
+
+## Tài liệu
+
+| Tài liệu | Nội dung |
+| --- | --- |
+| [01. Các bước xử lý ảnh](docs/01_tien_xu_ly_anh.md) | Từng bước có ảnh minh họa, công thức, pseudo-code |
+| [02. Kiến trúc và các luồng](docs/02_kien_truc_va_luong.md) | Module, luồng yêu cầu, API, giao diện |
+| [03. Cài đặt và chạy](docs/03_cai_dat_va_chay.md) | Cài đặt, trọng số, biến môi trường, lỗi thường gặp |
+| [04. Dataset](docs/04_dataset.md) | Nguồn, kích thước, chia tập, ví dụ ảnh |
+| [05. Mô hình và huấn luyện](docs/05_mo_hinh_va_huan_luyen.md) | Lý do chọn mô hình, fine-tune, biểu đồ loss |
+| [06. Đánh giá kết quả](docs/06_danh_gia.md) | Bảng so sánh, phân tích lỗi, lệnh tái lập |
+| [07. Đối chiếu yêu cầu đồ án](docs/07_doi_chieu_yeu_cau.md) | Từng mục của đề bài và minh chứng |
+| [Báo cáo nộp môn](docs/submission/README.md) | Word và PDF |
+| [Lưu trữ kế hoạch](docs/plan/) | Đặc tả ban đầu, kế hoạch sprint, nhật ký đo |
+| [Hướng dẫn cho AI agent](docs/agents/AGENTS.md) | Quy ước khi dùng AI coding agent trong repo |

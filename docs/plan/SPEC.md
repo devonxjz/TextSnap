@@ -1,5 +1,7 @@
 # Đặc tả hệ thống OCR tài liệu Việt–Anh trên CPU
 
+> **Tài liệu lưu trữ.** Đây là bản kế hoạch và nhật ký trong quá trình làm. Phần mô tả hệ thống hiện tại nằm ở [docs/](../README.md). Một số mục ở đây là dự định chưa triển khai, ví dụ chỉnh phối cảnh và Sprint 7–9.
+
 ## 1. Bài toán và phạm vi
 
 Người dùng chụp hoặc tải lên ảnh tài liệu để lấy văn bản tiếng Việt và tiếng Anh. Ảnh từ điện thoại có thể chụp xiên, thiếu sáng, đổ bóng, nhòe do rung hoặc có chữ nhỏ. Hệ thống cần phát hiện dòng, đọc chữ và dấu theo ngôn ngữ gốc, rồi trả kết quả với độ trễ đo được trên CPU.
@@ -17,12 +19,12 @@ Bộ nhận dạng cần có từ vựng chứa các chữ và dấu tiếng Vi�
 | Phát hiện dòng với `PP-OCRv5_mobile_det` | Lấy bản inference của PaddlePaddle trên Hugging Face. Nếu tải thủ công, giữ chung các tệp `inference.json`, `inference.pdiparams` và `inference.yml` trong một thư mục để nạp bằng `TextDetection` trên CPU. [Model card chính thức](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det) · [Tệp inference](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det/tree/0d63e78e2b680928f6b1747d76a08db6e645efb7) |
 | Đọc dòng với VietOCR `vgg_seq2seq` | Dùng cấu hình `vgg_seq2seq` cùng checkpoint `.pth` do tác giả phát hành. Đặt `weights` trỏ đến tệp cục bộ khi chạy demo và benchmark. [Cấu hình của tác giả](https://github.com/pbcquoc/vietocr/blob/master/config/vgg-seq2seq.yml) · [Tải checkpoint](https://vocr.vn/data/vietocr/vgg_seq2seq.pth) |
 
-Có thể tải trọng số vào `weights/` và dữ liệu benchmark vào `data/` bên trong thư mục dự án. Lưu các thư mục này cục bộ và loại khỏi các commit Git. Giữ trong tài liệu hoặc manifest các thông tin để tải lại đúng bản gồm URL, revision nếu có và mã SHA-256 của tệp đã tải. Xem [cách tổ chức tài sản cục bộ](ARCHITECTURE.md#lưu-trọng-số-và-dữ-liệu-cục-bộ).
+Có thể tải trọng số vào `weights/` và dữ liệu benchmark vào `data/` bên trong thư mục dự án. Lưu các thư mục này cục bộ và loại khỏi các commit Git. Giữ trong tài liệu hoặc manifest các thông tin để tải lại đúng bản gồm URL, revision nếu có và mã SHA-256 của tệp đã tải. Xem [cách tổ chức tài sản cục bộ](ARCHITECTURE_GOC.md#lưu-trọng-số-và-dữ-liệu-cục-bộ).
 
 ## 2. Yêu cầu sản phẩm
 
 - Giao diện ưu tiên điện thoại. Người dùng có thể bấm **Chụp ảnh** để mở camera hoặc **Chọn ảnh** để lấy ảnh có sẵn. Web cho xem trước và chụp lại trước khi gửi ảnh đi OCR.
-- Trên máy tính, **Chọn ảnh** mở trình chọn tệp của hệ điều hành. Người dùng cũng có thể kéo thả ảnh JPG, JPEG hoặc PNG. Hai thao tác cùng mở màn xem trước và gửi ảnh qua `POST /ocr` khi bấm **Đọc chữ**. [Mẫu màn hình tải ảnh](../../data/sprint6/screenshots/desktop-upload.png)
+- Trên máy tính, **Chọn ảnh** mở trình chọn tệp của hệ điều hành. Người dùng cũng có thể kéo thả ảnh JPG, JPEG hoặc PNG. Hai thao tác cùng mở màn xem trước và gửi ảnh qua `POST /ocr` khi bấm **Đọc chữ**. [Mẫu màn hình tải ảnh](../images/ui/desktop-upload.png)
 - API giới hạn dung lượng tệp và số pixel giải mã. Kiểm tra định dạng thực tế và khả năng giải mã trước khi đưa ảnh vào mô hình. Trả lỗi rõ ràng cho tệp quá lớn, định dạng chưa hỗ trợ hoặc ảnh hỏng.
 - Kết quả gồm văn bản toàn trang, từng dòng kèm đa giác, nhánh tiền xử lý đã chọn và thời gian theo công đoạn. Khi xử lý thành công nhưng không phát hiện được dòng, trả kết quả rỗng kèm thông báo để người dùng kiểm tra hoặc chụp lại.
 - Demo có thể bật chế độ đối chiếu cùng một ảnh giữa OCR trực tiếp và OCR có tăng cường. Web hiển thị ảnh trước/sau, khung chữ trên ảnh gốc và văn bản có thể sao chép.
@@ -34,11 +36,11 @@ Có thể tải trọng số vào `weights/` và dữ liệu benchmark vào `dat
 2. **Xem trước và gửi ảnh.** Khi chụp hoặc chọn xong, hiển thị ảnh với hai thao tác **Chụp lại** hoặc **Đổi ảnh**, và **Đọc chữ**. Gợi ý chụp đủ bốn góc giấy, giữ máy ổn định và tránh bóng che chữ. Chỉ gửi ảnh khi bấm **Đọc chữ**. OCR dùng tệp ảnh người dùng chọn ở độ phân giải nguồn. Khi đang xử lý, giữ ảnh xem trước và chặn gửi trùng. Nếu upload lỗi, giữ ảnh để có thể thử lại.
 3. **Xem kết quả.** Màn hình hẹp hiển thị một cột với hai tab **Văn bản** và **Ảnh**. Tab **Ảnh** cho xem ảnh gốc có khung chữ và ảnh sau xử lý. Nút **Sao chép** nằm ở vị trí dễ bấm. Khi có vùng khó đọc, hiển thị nhãn bằng chữ cạnh dấu hiệu màu và chỉ vị trí nếu backend trả được tọa độ.
 
-Các nút chính trên điện thoại có vùng chạm tối thiểu **44 × 44 CSS px** theo mục tiêu thiết kế. Kiểm tra bố cục ở chiều rộng **360 và 390 CSS px**, cuộn dọc và giữ quyền phóng to của trình duyệt. Chừa khoảng cho thanh thao tác dưới cùng để phần cuối văn bản vẫn đọc được. Trên desktop, giữ bố cục đối chiếu ảnh và văn bản cạnh nhau. [Mẫu giao diện điện thoại](../../data/sprint6/screenshots/mobile-result.png) · [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
+Các nút chính trên điện thoại có vùng chạm tối thiểu **44 × 44 CSS px** theo mục tiêu thiết kế. Kiểm tra bố cục ở chiều rộng **360 và 390 CSS px**, cuộn dọc và giữ quyền phóng to của trình duyệt. Chừa khoảng cho thanh thao tác dưới cùng để phần cuối văn bản vẫn đọc được. Trên desktop, giữ bố cục đối chiếu ảnh và văn bản cạnh nhau. [Mẫu giao diện điện thoại](../images/ui/mobile-result.png) · [WCAG 2.2](https://www.w3.org/TR/WCAG22/)
 
 ## 3. Kiến trúc và luồng dữ liệu
 
-**Triển khai demo** dùng URL HTTPS tạm của **Cloudflare Quick Tunnel** để truy cập FastAPI chạy trên laptop. Giao diện và `POST /ocr` dùng cùng hostname. FastAPI, xử lý ảnh và hai mô hình OCR cùng chạy trên CPU laptop. Xem [kiến trúc triển khai demo](ARCHITECTURE.md#7-kiến-trúc-triển-khai-demo).
+**Triển khai demo** dùng URL HTTPS tạm của **Cloudflare Quick Tunnel** để truy cập FastAPI chạy trên laptop. Giao diện và `POST /ocr` dùng cùng hostname. FastAPI, xử lý ảnh và hai mô hình OCR cùng chạy trên CPU laptop. Xem [kiến trúc triển khai demo](ARCHITECTURE_GOC.md#7-kiến-trúc-triển-khai-demo).
 
 | Thành phần | Trách nhiệm |
 | --- | --- |

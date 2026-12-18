@@ -1,6 +1,8 @@
 # Kế hoạch sprint TextSnap
 
-Kế hoạch đi theo thứ tự trong [đặc tả OCR](SPEC.md#8-trình-tự-triển-khai-và-tiêu-chí-nghiệm-thu) và [kiến trúc ứng dụng](ARCHITECTURE.md#6-thứ-tự-triển-khai-và-phần-mở-rộng). Sprint 1–6 hoàn thành bản web OCR ảnh chữ in Việt–Anh, một trang, một cột, chạy trên CPU. Sprint 7–9 triển khai các phần mở rộng sau khi nghiệm thu bản đầu.
+> **Tài liệu lưu trữ.** Đây là bản kế hoạch và nhật ký trong quá trình làm. Phần mô tả hệ thống hiện tại nằm ở [docs/](../README.md). Một số mục ở đây là dự định chưa triển khai, ví dụ chỉnh phối cảnh và Sprint 7–9.
+
+Kế hoạch đi theo thứ tự trong [đặc tả OCR](SPEC.md#8-trình-tự-triển-khai-và-tiêu-chí-nghiệm-thu) và [kiến trúc ứng dụng](ARCHITECTURE_GOC.md#6-thứ-tự-triển-khai-và-phần-mở-rộng). Sprint 1–6 hoàn thành bản web OCR ảnh chữ in Việt–Anh, một trang, một cột, chạy trên CPU. Sprint 7–9 triển khai các phần mở rộng sau khi nghiệm thu bản đầu.
 
 | Sprint | Phụ thuộc | Đầu ra | Mục đặc tả |
 | --- | --- | --- | --- |
@@ -30,7 +32,7 @@ Tải nguồn Hugging Face về `data/icdar2015_recognition/` và `data/icdar201
 
 **Phạm vi**
 
-- Khởi tạo `pyproject.toml` sau khi được duyệt các phụ thuộc cần thiết. Ghi nguồn, phiên bản và checksum checkpoint. Đặt dữ liệu và trọng số tại các đường dẫn trong [kiến trúc](ARCHITECTURE.md#lưu-trọng-số-và-dữ-liệu-cục-bộ) và loại khỏi phiên bản Git.
+- Khởi tạo `pyproject.toml` sau khi được duyệt các phụ thuộc cần thiết. Ghi nguồn, phiên bản và checksum checkpoint. Đặt dữ liệu và trọng số tại các đường dẫn trong [kiến trúc](ARCHITECTURE_GOC.md#lưu-trọng-số-và-dữ-liệu-cục-bộ) và loại khỏi phiên bản Git.
 - Dựng `app/image_io.py` để trả ảnh RGB đã chuẩn hóa EXIF. Dùng `app/ocr/types.py` và `pipeline.py` cho hợp đồng `run_ocr` chung. `detection.py` chạy PP-OCRv5 Mobile Det trên CPU. Pipeline quy đổi khung về ảnh nguồn, cắt và nắn dòng có chừa viền. `recognition.py` dùng VietOCR `vgg_seq2seq` và `predict_batch()`. Ghép dòng một cột theo thứ tự đọc, chuẩn hóa NFC và giữ dấu, hoa/thường, dấu câu.
 - Tạo đường chạy trực tiếp trong `scripts/benchmark_ocr.py` và ghi thời gian từng công đoạn. Chuẩn bị danh sách ảnh, nhãn và cách chia tập tài liệu theo trang gốc. Kiểm tra nguồn và cấu trúc hai bộ Hugging Face trước khi hiện thực phần chấm điểm.
 
@@ -56,13 +58,13 @@ Tải nguồn Hugging Face về `data/icdar2015_recognition/` và `data/icdar201
 
 **Phạm vi**
 
-- Dùng HTML, CSS và JavaScript trong `app/web/`. Bám ba mockup [tải ảnh trên desktop](../../data/sprint6/screenshots/desktop-upload.png), [kết quả desktop](../../data/sprint6/screenshots/desktop-result.png) và [điện thoại](../../data/sprint6/screenshots/mobile-result.png). Thực hiện **Dùng ảnh mẫu** với ảnh được phép chia sẻ.
+- Dùng HTML, CSS và JavaScript trong `app/web/`. Bám ba mockup [tải ảnh trên desktop](../images/ui/desktop-upload.png), [kết quả desktop](../images/ui/desktop-result.png) và [điện thoại](../images/ui/mobile-result.png). Thực hiện **Dùng ảnh mẫu** với ảnh được phép chia sẻ.
 - Gộp camera sau, chọn ảnh và kéo thả desktop vào cùng luồng xem trước. Hỗ trợ chụp lại, đổi ảnh, hủy chụp và thử lại khi lỗi mạng. Chỉ gửi tệp nguồn khi bấm **Đọc chữ**, chặn gửi lặp và thu hồi URL tạm khi đổi ảnh.
 - Hiển thị ảnh và văn bản cạnh nhau trên desktop. Trên mobile, dùng tab **Văn bản** và **Ảnh** cùng nút **Sao chép** có khoảng an toàn dưới. Dùng `image_size` để vẽ đa giác trên ảnh đúng hướng. Hiển thị cảnh báo bằng chữ và đánh dấu vùng khi có tọa độ. Chèn kết quả OCR dưới dạng văn bản thuần. Thêm điều khiển ảnh gốc, ảnh đã xử lý, thu phóng và chi tiết xử lý theo mockup.
 
 **Đầu ra** · Người dùng chọn hoặc chụp ảnh, xem trước, đọc chữ và sao chép trên cả hai dạng màn hình.
 
-**Nghiệm thu** · Kiểm tra desktop chọn tệp và kéo thả JPG/PNG. Kiểm tra mobile ở 360 và 390 CSS px, vùng chạm 44 × 44 CSS px, phóng to trình duyệt, hủy camera, ảnh dọc, xoay máy và căn khung khi chuyển tab. Thử tích hợp HTTPS trên điện thoại dùng để bảo vệ theo [luồng Quick Tunnel](ARCHITECTURE.md#7-kiến-trúc-triển-khai-demo).
+**Nghiệm thu** · Kiểm tra desktop chọn tệp và kéo thả JPG/PNG. Kiểm tra mobile ở 360 và 390 CSS px, vùng chạm 44 × 44 CSS px, phóng to trình duyệt, hủy camera, ảnh dọc, xoay máy và căn khung khi chuyển tab. Thử tích hợp HTTPS trên điện thoại dùng để bảo vệ theo [luồng Quick Tunnel](ARCHITECTURE_GOC.md#7-kiến-trúc-triển-khai-demo).
 
 ## Sprint 4 · Phối cảnh và tăng cường ảnh
 
@@ -94,7 +96,7 @@ Tải nguồn Hugging Face về `data/icdar2015_recognition/` và `data/icdar201
 
 - Hoàn thiện `scripts/benchmark_ocr.py` cho hai bộ Hugging Face, lượt dữ liệu cục bộ và tập tài liệu Việt–Anh theo [quy tắc kiểm thử](#quy-tắc-kiểm-thử-và-dữ-liệu). Chốt quy tắc ghép một-một theo IoU cho tài liệu ở mức dòng và quy tắc *do not care* của ICDAR ở mức từ. Chuẩn hóa NFC và khoảng trắng nhất quán khi chấm CER. Tính chữ bỏ sót vào lỗi xóa và báo phát hiện nhầm trên trang trắng riêng.
 - Chạy test với cấu hình đã khóa, gồm baseline và các đối chứng cần báo cáo. Ghi Precision, Recall, F1, CER theo dòng/toàn trang, tỷ lệ từ đúng trên crop ICDAR và p50/p95. Báo theo ngôn ngữ và điều kiện ảnh khi có nhãn phân nhóm. Ghi CPU, mô hình, số luồng, mức đồng thời, số ảnh, số trang độc lập và lỗi tiêu biểu.
-- Demo FastAPI tại `127.0.0.1:8000` rồi qua Cloudflare Quick Tunnel theo [kiến trúc demo](ARCHITECTURE.md#7-kiến-trúc-triển-khai-demo). Đo từ gửi ảnh đến hiển thị văn bản trên localhost và URL HTTPS, ghi trạng thái preview, thiết bị và mạng. Báo thời gian pipeline, thời gian chờ và độ trễ web theo từng phép đo.
+- Demo FastAPI tại `127.0.0.1:8000` rồi qua Cloudflare Quick Tunnel theo [kiến trúc demo](ARCHITECTURE_GOC.md#7-kiến-trúc-triển-khai-demo). Đo từ gửi ảnh đến hiển thị văn bản trên localhost và URL HTTPS, ghi trạng thái preview, thiết bị và mạng. Báo thời gian pipeline, thời gian chờ và độ trễ web theo từng phép đo.
 - Hoàn thiện báo cáo và demo theo [phiếu chấm](SPEC.md#9-đối-chiếu-phiếu-chấm). Chuẩn bị sơ đồ, công thức, ảnh theo bước, bảng đối chứng, lỗi điển hình, giới hạn và cấu hình tái lập. Dùng nhất quán IEEE và đánh số hình, bảng. Khi phân công, áp dụng giới hạn 40 điểm mỗi người trong một nhóm mục, 100 điểm mỗi người toàn phiếu và một người phụ trách vấn đáp mỗi nội dung. Xác nhận cách phân bổ 330 điểm khi tổng trần của ba thành viên là 300 điểm. Áp dụng yêu cầu minh chứng huấn luyện khi dùng Deep Learning. Báo ICDAR là bộ đối chứng do dự án chọn.
 
 **Đầu ra** · Web chạy trên laptop CPU, kết quả benchmark có thể tái lập, tài liệu báo cáo và kịch bản demo.
