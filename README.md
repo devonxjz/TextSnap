@@ -79,9 +79,9 @@ Histogram giúp chọn ảnh gốc, logarit hoặc Retinex tùy độ sáng. Vù
 
 ## Kiến trúc hệ thống
 
-![Kiến trúc TextSnap từ trình duyệt qua Quick Tunnel tới FastAPI và OCR trên laptop, có nhánh trọng số cục bộ và benchmark ICDAR 2015](docs/diagrams/system-architecture.png)
+![Sơ đồ kiến trúc TextSnap với Cloudflare Quick Tunnel, FastAPI, pipeline OCR trên CPU, trọng số cục bộ và benchmark ngoại tuyến](docs/diagrams/textsnap-system-design.png)
 
-Cloudflare Quick Tunnel cấp link HTTPS cho buổi demo. FastAPI phục vụ cả giao diện và API. OpenCV và hai model chạy trên CPU laptop. [Chi tiết kiến trúc và cách demo](docs/overview/ARCHITECTURE.md#7-kiến-trúc-triển-khai-demo)
+Cloudflare Quick Tunnel cấp link HTTPS cho buổi demo. FastAPI phục vụ cả giao diện và API. OpenCV và hai model chạy trên CPU laptop. [Chỉnh sửa sơ đồ trong Excalidraw](docs/diagrams/textsnap-system-design.excalidraw) · [Chi tiết kiến trúc và cách demo](docs/overview/ARCHITECTURE.md#7-kiến-trúc-triển-khai-demo)
 
 ## Luồng dữ liệu
 
