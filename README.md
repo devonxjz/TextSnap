@@ -71,11 +71,7 @@ curl --fail-with-body -sS -F 'file=@data/sprint1_baseline/01.png' http://127.0.0
 
 Xem cấu hình CPU, lệnh benchmark cho từng bộ dữ liệu và kịch bản trình diễn trong [báo cáo Sprint 5–6](docs/overview/SPRINT5_6_REPORT.md).
 
-## Pipeline OCR
 
-![Pipeline dùng OpenCV để phân tích ảnh, PP-OCRv5 Mobile Det để phát hiện dòng và VietOCR vgg_seq2seq để nhận dạng](docs/diagrams/pipeline-ocr.png)
-
-Histogram giúp chọn ảnh gốc, logarit hoặc Retinex tùy độ sáng. Vùng chữ nhỏ nghi bị sót có thể được quét lại. Sau khi chốt khung, hệ thống cắt dòng từ ảnh gốc và đọc theo lô. Ảnh PNG trong suốt được ghép lên nền trắng trước khi đọc, và crop thiếu tương phản (dưới 128 mức xám) được kéo giãn về toàn dải trước khi nhận dạng. Khi mọi khung chữ đều nhòe, 2–50% ảnh là trắng bão hòa hoặc đa số khung cao hơn rộng, kết quả kèm cảnh báo `image_blurred`, `glare_detected`, `page_rotated` để gợi ý chụp lại. [Model phát hiện PP-OCRv5 Mobile Det](https://huggingface.co/PaddlePaddle/PP-OCRv5_mobile_det) · [Model nhận dạng VietOCR](https://github.com/pbcquoc/vietocr/blob/master/config/vgg-seq2seq.yml)
 
 ## Kiến trúc hệ thống
 
@@ -83,15 +79,9 @@ Histogram giúp chọn ảnh gốc, logarit hoặc Retinex tùy độ sáng. Vù
 
 Cloudflare Quick Tunnel cấp link HTTPS cho buổi demo. FastAPI phục vụ cả giao diện và API. OpenCV và hai model chạy trên CPU laptop. [Chỉnh sửa sơ đồ trong Excalidraw](docs/diagrams/textsnap-system-design.excalidraw) · [Chi tiết kiến trúc và cách demo](docs/overview/ARCHITECTURE.md#7-kiến-trúc-triển-khai-demo)
 
-## Luồng dữ liệu
-
-![Tệp ảnh được giải mã, phát hiện đa giác chữ, cắt thành ảnh dòng và trả văn bản, khung cùng thời gian dưới dạng JSON](docs/diagrams/data-flow.png)
-
 ## Sơ đồ tuần tự
 
-![Trình duyệt gửi POST /ocr tới FastAPI, FastAPI gọi pipeline OCR và trả JSON kết quả về trình duyệt](docs/diagrams/sequence-ocr.png)
-
-## Dữ liệu và đánh giá
+Dữ liệu và đánh giá
 
 | Bộ dữ liệu | Nội dung đánh giá |
 | --- | --- |
@@ -106,8 +96,12 @@ Cloudflare Quick Tunnel cấp link HTTPS cho buổi demo. FastAPI phục vụ c�
 - [Hướng dẫn đóng góp](docs/agents/AGENTS.md) có quy ước mã nguồn và kiểm thử.
 
 ## run command 
+```bash
 python3 -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1
+```
 
 ## real quick file tunnel
 
+```bash
 cloudflared tunnel --url http://localhost:8000
+```
